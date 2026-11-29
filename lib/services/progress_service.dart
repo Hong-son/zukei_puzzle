@@ -17,6 +17,9 @@ import '../models/stack_lesson.dart';
 import '../models/kokugo_lesson.dart';
 import '../models/view_lesson.dart';
 import '../models/fold_lesson.dart';
+import '../models/calc_lesson.dart';
+import '../models/flip_lesson.dart';
+import '../models/logic_lesson.dart';
 
 class ProgressService extends ChangeNotifier {
   final Map<String, int> _completed = {};
@@ -36,6 +39,9 @@ class ProgressService extends ChangeNotifier {
   final List<KokugoLesson> _generatedKokugo = [];
   final List<ViewLesson> _generatedViews = [];
   final List<FoldLesson> _generatedFolds = [];
+  final List<CalcLesson> _generatedCalcs = [];
+  final List<FlipLesson> _generatedFlips = [];
+  final List<LogicLesson> _generatedLogics = [];
 
   List<Lesson> get generated => List.unmodifiable(_generated);
   List<DiceLesson> get generatedDice => List.unmodifiable(_generatedDice);
@@ -53,6 +59,9 @@ class ProgressService extends ChangeNotifier {
   List<KokugoLesson> get generatedKokugo => List.unmodifiable(_generatedKokugo);
   List<ViewLesson> get generatedViews => List.unmodifiable(_generatedViews);
   List<FoldLesson> get generatedFolds => List.unmodifiable(_generatedFolds);
+  List<CalcLesson> get generatedCalcs => List.unmodifiable(_generatedCalcs);
+  List<FlipLesson> get generatedFlips => List.unmodifiable(_generatedFlips);
+  List<LogicLesson> get generatedLogics => List.unmodifiable(_generatedLogics);
   int completions(String lessonId) => _completed[lessonId] ?? 0;
   bool isDone(String lessonId) => completions(lessonId) > 0;
 
@@ -94,6 +103,9 @@ class ProgressService extends ChangeNotifier {
     _loadList(prefs, 'generated_calendars', _generatedCalendars, CalendarLesson.fromJson);
     _loadList(prefs, 'generated_clocks', _generatedClocks, ClockLesson.fromJson);
     _loadList(prefs, 'generated_folds', _generatedFolds, FoldLesson.fromJson);
+    _loadList(prefs, 'generated_calcs', _generatedCalcs, CalcLesson.fromJson);
+    _loadList(prefs, 'generated_flips', _generatedFlips, FlipLesson.fromJson);
+    _loadList(prefs, 'generated_logics', _generatedLogics, LogicLesson.fromJson);
     // du lieu cu co the co nhieu bai tu sinh: chi giu bai moi nhat
     void keepLast(List<dynamic> l) {
       if (l.length > 1) l.removeRange(0, l.length - 1);
@@ -101,10 +113,24 @@ class ProgressService extends ChangeNotifier {
     for (final l in <List<dynamic>>[
       _generated, _generatedDice, _generatedNets, _generatedMarks, _generatedHides,
       _generatedBacks, _generatedPicks, _generatedHalves, _generatedDotSquares,
-      _generatedPyramids, _generatedCalendars, _generatedClocks, _generatedFolds,
+      _generatedPyramids, _generatedCalendars, _generatedClocks, _generatedFolds, _generatedFlips,
     ]) {
       keepLast(l);
     }
+    final lastLogic = <String, LogicLesson>{};
+    for (final e in _generatedLogics) {
+      lastLogic[e.kind] = e;
+    }
+    _generatedLogics
+      ..clear()
+      ..addAll(lastLogic.values);
+    final lastCalc = <String, CalcLesson>{};
+    for (final e in _generatedCalcs) {
+      lastCalc[e.kind] = e;
+    }
+    _generatedCalcs
+      ..clear()
+      ..addAll(lastCalc.values);
     final lastKokugo = <String, KokugoLesson>{};
     for (final e in _generatedKokugo) {
       lastKokugo[e.kind] = e;
@@ -148,6 +174,9 @@ class ProgressService extends ChangeNotifier {
     await prefs.setString('generated_calendars', jsonEncode(_generatedCalendars.map((l) => l.toJson()).toList()));
     await prefs.setString('generated_clocks', jsonEncode(_generatedClocks.map((l) => l.toJson()).toList()));
     await prefs.setString('generated_folds', jsonEncode(_generatedFolds.map((l) => l.toJson()).toList()));
+    await prefs.setString('generated_calcs', jsonEncode(_generatedCalcs.map((l) => l.toJson()).toList()));
+    await prefs.setString('generated_flips', jsonEncode(_generatedFlips.map((l) => l.toJson()).toList()));
+    await prefs.setString('generated_logics', jsonEncode(_generatedLogics.map((l) => l.toJson()).toList()));
   }
 
   Future<void> markCompleted(String lessonId) async {
@@ -268,6 +297,28 @@ class ProgressService extends ChangeNotifier {
   Future<void> addGeneratedClock(ClockLesson l) async {
     _generatedClocks.removeWhere((e) => e.kind == l.kind); // moi dang chi giu 1 bai tu sinh
     _generatedClocks.add(l);
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> addGeneratedLogic(LogicLesson l) async {
+    _generatedLogics.removeWhere((e) => e.kind == l.kind); // moi dang chi giu 1 bai tu sinh
+    _generatedLogics.add(l);
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> addGeneratedFlip(FlipLesson l) async {
+    _generatedFlips
+      ..clear()
+      ..add(l); // chi giu 1 bai tu sinh
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> addGeneratedCalc(CalcLesson l) async {
+    _generatedCalcs.removeWhere((e) => e.kind == l.kind); // moi dang chi giu 1 bai tu sinh
+    _generatedCalcs.add(l);
     await _save();
     notifyListeners();
   }

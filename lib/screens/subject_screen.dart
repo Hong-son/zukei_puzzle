@@ -11,6 +11,9 @@ import 'dotsquare_category_screen.dart';
 import 'view_menu_screen.dart';
 import 'clock_category_screen.dart';
 import 'fold_category_screen.dart';
+import 'calc_category_screen.dart';
+import 'flip_category_screen.dart';
+import 'logic_category_screen.dart';
 
 // Man hinh cap 2: danh sach cac dang bai cua mot mon (sansu hoac kokugo).
 class SubjectScreen extends StatelessWidget {
@@ -87,6 +90,33 @@ class SubjectScreen extends StatelessWidget {
       'subject': 'sansu',
     },
     {
+      'id': 'calc',
+      'icon': '➕',
+      'name': {'ja': 'けいさん', 'en': 'Calculation', 'vi': 'Tính toán'},
+      'desc': {'ja': 'たしざん・ひきざん', 'en': 'Addition & subtraction', 'vi': 'Cộng và trừ'},
+      'color': Color(0xFFE53935),
+      'mode': 'calc',
+      'subject': 'sansu',
+    },
+    {
+      'id': 'logic',
+      'icon': '🧠',
+      'name': {'ja': 'かんがえる パズル', 'en': 'Thinking Puzzles', 'vi': 'Câu đố tư duy'},
+      'desc': {'ja': 'ならべる・つみ木・ますの みち', 'en': 'Tiles, cubes, number paths', 'vi': 'Xếp hình, khối, đường đi'},
+      'color': Color(0xFF5C6BC0),
+      'mode': 'logic',
+      'subject': 'sansu',
+    },
+    {
+      'id': 'flip',
+      'icon': '🪞',
+      'name': {'ja': 'かがみ・ころがし', 'en': 'Mirror & Rolling', 'vi': 'Phản chiếu & lăn hình'},
+      'desc': {'ja': 'かがみに うつすと？ ころがすと？', 'en': 'Mirror it, roll it', 'vi': 'Soi gương, lăn hình'},
+      'color': Color(0xFF7E57C2),
+      'mode': 'flip',
+      'subject': 'sansu',
+    },
+    {
       'id': 'fold',
       'icon': '✂️',
       'name': {'ja': 'たいしょうな かたち', 'en': 'Symmetric Shapes', 'vi': 'Hình đối xứng'},
@@ -120,6 +150,12 @@ class SubjectScreen extends StatelessWidget {
         return DotSquareCategoryScreen(category: cat);
       case 'clock':
         return ClockCategoryScreen(category: cat);
+      case 'logic':
+        return LogicCategoryScreen(category: cat);
+      case 'flip':
+        return FlipCategoryScreen(category: cat);
+      case 'calc':
+        return CalcCategoryScreen(category: cat);
       case 'fold':
         return FoldCategoryScreen(category: cat);
       case 'view':

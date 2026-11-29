@@ -92,6 +92,18 @@ class KokugoMenuScreen extends StatelessWidget {
       },
       'color': Color(0xFFEF6C00),
     },
+    {
+      'id': 'dokkai',
+      'kinds': ['dokkai'],
+      'icon': '📖',
+      'name': {'ja': 'ぶんしょうを よもう', 'en': 'Reading Stories', 'vi': 'Đọc hiểu đoạn văn'},
+      'desc': {
+        'ja': 'おはなしを よんで、きもち・わけ・ぬきだしに こたえよう',
+        'en': 'Read a story: feelings, reasons and picking words from the text',
+        'vi': 'Đọc truyện: tâm trạng, lý do, nhặt từ trong văn bản'
+      },
+      'color': Color(0xFFD81B60),
+    },
   ];
 
   @override

@@ -1,11 +1,12 @@
 import 'dart:math';
 import '../models/kokugo_lesson.dart';
 import 'stroke_data.dart';
+import 'dokkai_data.dart';
 
 // Bai 国語 (lop 1): viet chu Han (kaki) va viet cach doc (yomi).
 // Kho tu vung va cau vi du do ta tu soan.
 class KokugoEngine {
-  static const List<String> kinds = ['kaki', 'yomi', 'hitsujun', 'kakijun', 'shugo', 'kotowaza', 'hantai', 'kanyou', 'setsuzoku', 'doon', 'ruigi', 'narabe', 'bunsaku', 'shiji', 'erabu', 'tsunagi', 'doyomi', 'hantaigo', 'kosoado'];
+  static const List<String> kinds = ['kaki', 'yomi', 'hitsujun', 'kakijun', 'shugo', 'kotowaza', 'hantai', 'kanyou', 'setsuzoku', 'doon', 'ruigi', 'narabe', 'bunsaku', 'shiji', 'erabu', 'tsunagi', 'doyomi', 'hantaigo', 'kosoado', 'dokkai'];
 
   static const Map<String, Map<String, String>> baseNames = {
     'kaki': {'ja': 'かん字を かこう', 'en': 'Write the Kanji', 'vi': 'Viết chữ Hán'},
@@ -27,6 +28,7 @@ class KokugoEngine {
     'doyomi': {'ja': 'おなじ よみの かん字', 'en': 'Kanji with the Same Reading', 'vi': 'Chữ Hán cùng cách đọc'},
     'kosoado': {'ja': 'こそあど ことばを かこう', 'en': 'Fill in This / That Words', 'vi': 'Điền この・その・あの・どの'},
     'hantaigo': {'ja': 'はんたいの いみの ことば', 'en': 'Opposite Words', 'vi': 'Từ trái nghĩa'},
+    'dokkai': {'ja': 'ぶんしょうを よもう', 'en': 'Reading Stories', 'vi': 'Đọc hiểu đoạn văn'},
   };
 
   static const List<String> numerals = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
@@ -35,6 +37,13 @@ class KokugoEngine {
   static const List<String> _kana3 = ['ア', 'イ', 'ウ', 'エ'];
 
   static Map<String, String> questionFor(String kind) {
+    if (kind == 'dokkai') {
+      return {
+        'ja': 'つぎの 文しょうを よんで、あとの もんだいに こたえましょう。',
+        'en': 'Read the story and answer the questions.',
+        'vi': 'Đọc đoạn văn rồi trả lời các câu hỏi.',
+      };
+    }
     if (kind == 'hitsujun') {
       return {
         'ja': '→の ところは なんばん目に かきますか。○に かん字で すう字を かきましょう。',
@@ -663,6 +672,7 @@ class KokugoEngine {
     ['', 'むね|胸', 'がおどる', 'うれしくて、わくわくする。'],
     ['', 'かた|肩', 'をおとす', 'がっかりして、げんきが なくなる。'],
     ['', 'うで|腕', 'をみがく', 'じょうずに なるように れんしゅうする。'],
+    ['', 'むね|胸', 'がいっぱいになる', 'ことばが 出ない くらい、かんどうする。'],
   ];
 
   // Cac bo phan co the trong kho thanh ngu: [chu Han, hiragana], khong lap
@@ -919,6 +929,10 @@ class KokugoEngine {
   ];
   // cau do ta soan them (dung cho bai tu sinh)
   static const List<List<dynamic>> _erabuExtra = [
+    ['おにいちゃんは、ぼくより せが', '。', ['ひろい', 'おもい', 'たかい'], 2],
+    ['この どうろは、みちはばが', '。', ['せまい', 'ふかい', 'かたい'], 0],
+    ['ぼくの おねえちゃんは、はなしが', '。', ['ひくい', 'ながい', 'ちかい'], 1],
+    ['わたしの おじいちゃんは、まごに', '。', ['かるい', 'あまい', 'たかい'], 1],
     ['ふゆの よるは こおるほど', '。', ['さむい', 'すずしい', 'あつい'], 0],
     ['この カレーは とうがらしが たくさん はいっていて', '。', ['からい', 'すっぱい', 'あまい'], 0],
     ['この ナイフは よく きれて、さきが', '。', ['するどい', 'にぶい', 'あつい'], 0],
@@ -1324,6 +1338,19 @@ class KokugoEngine {
     );
   }
 
+  static const List<String> _meaningOpts = [
+    'くいちがっている ようす',
+    'げん気で たのしそうな ようす',
+    'はっきりしている ようす',
+    'ひょうめんが すべすべしている ようす',
+    'あかるくて きれいな ようす',
+  ];
+  static const List<List<dynamic>> _meaningBook = [
+    ['そうなった りゆうは', 'あきらかだ', '。', 2],
+    ['きょうも クラスは', 'にぎやかだ', '。', 1],
+    ['きょうの いしょうは', 'はなやかだ', '。', 4],
+    ['くつしたが 左右で', 'ちぐはぐだ', '。', 0],
+  ];
   static List<KokugoLesson>? _cache;
 
   static List<KokugoLesson> samples(String kind) {
@@ -1705,6 +1732,93 @@ class KokugoEngine {
                 ]),
             ],
           ),
+        // ---- ワセアカ チャレンジテスト 小1 こくご (1ページ〜2ページ) ----
+        // 一 (1) 
+        KokugoLesson(
+          id: 'KK${kakiExtra.length + kakiMore.length + 15}',
+          title: {'ja': 'かん字を かこう (テスト)', 'en': 'Write the Kanji (Test)', 'vi': 'Viết chữ Hán (đề thi)'},
+          question: {
+            'ja': 'つぎの □に あてはまる かん字を かきましょう。',
+            'en': 'Write the kanji that fits in each box.',
+            'vi': 'Viết chữ Hán thích hợp vào ô □.',
+          },
+          kind: 'kaki',
+          difficulty: 1,
+          items: [
+            KokugoItem(label: _circ[0], parts: [_b('女', 'おんな'), _t('の 子。')]),
+            KokugoItem(label: _circ[1], parts: [_t('みんなで'), _b('下校', 'げ|こう'), _t('する。')]),
+            KokugoItem(label: _circ[2], parts: [_t('チャイムの'), _b('音', 'おと'), _t('。')]),
+          ],
+        ),
+        // 一 (2)
+        KokugoLesson(
+          id: 'KY033',
+          title: {'ja': 'かん字の よみ (テスト)', 'en': 'Kanji Readings (Test)', 'vi': 'Cách đọc chữ Hán (đề thi)'},
+          question: {
+            'ja': '――せんの かん字の よみを ひらがなで かきましょう。',
+            'en': 'Write the reading of the underlined kanji in hiragana.',
+            'vi': 'Viết cách đọc (hiragana) của chữ Hán gạch chân.',
+          },
+          kind: 'yomi',
+          difficulty: 1,
+          items: [
+            KokugoItem(label: _circ[0], parts: [_y('大', ['だい']), _t('すきな ものがたり。')]),
+            KokugoItem(label: _circ[1], parts: [_t('草が'), _y('生', ['は']), _t('えている。')]),
+            KokugoItem(label: _circ[2], parts: [_y('先', ['せん']), _t('とうに 立つ。')]),
+          ],
+        ),
+        // 二
+        KokugoLesson(
+          id: 'ER004',
+          title: {'ja': 'あう ことばを えらぼう (テスト)', 'en': 'Choose the Best Word (Test)', 'vi': 'Chọn từ phù hợp (đề thi)'},
+          question: {
+            'ja': 'つぎの 文に あう ことばを えらんで、○を つけましょう。',
+            'en': 'Choose the word that fits each sentence.',
+            'vi': 'Chọn từ phù hợp với mỗi câu.',
+          },
+          kind: 'erabu',
+          difficulty: 1,
+          items: [
+            for (var i = 0; i < 4; i++) _erabuItem('(${i + 1})', _erabuExtra[i]),
+          ],
+        ),
+        // 三
+        KokugoLesson(
+          id: 'ER005',
+          title: {'ja': 'ことばの いみ (テスト)', 'en': 'Word Meanings (Test)', 'vi': 'Nghĩa của từ (đề thi)'},
+          question: {
+            'ja': 'つぎの ――せんの ことばの いみを えらびましょう。おなじ きごうは 二ど つかいません。',
+            'en': 'Choose the meaning of each underlined word. Do not use the same letter twice.',
+            'vi': 'Chọn nghĩa của từ gạch chân. Không dùng cùng một ký hiệu hai lần.',
+          },
+          kind: 'erabu',
+          difficulty: 2,
+          items: [
+            for (var i = 0; i < _meaningBook.length; i++)
+              _shijiItem('(${i + 1})', _meaningBook[i][0] as String, _meaningBook[i][1] as String,
+                  _meaningBook[i][2] as String, _meaningOpts, _meaningBook[i][3] as int),
+          ],
+        ),
+        // 四
+        KokugoLesson(
+          id: 'ST010',
+          title: {'ja': 'かんようく (テスト)', 'en': 'Body Idioms (Test)', 'vi': 'Thành ngữ bộ phận cơ thể (đề thi)'},
+          question: {
+            'ja': 'つぎの 文の □に あてはまる ことばを、わくの 中から えらびましょう。おなじ ことばは 二ど つかえません。',
+            'en': 'Choose the word from the box for each blank. Use each word only once.',
+            'vi': 'Chọn từ trong khung điền vào chỗ trống. Mỗi từ chỉ dùng một lần.',
+          },
+          kind: 'setsuzoku',
+          difficulty: 2,
+          items: [
+            _setsuItem(0, ['', '目', 'が まわる。（休む ひまが ない くらい いそがしい こと。）']),
+            _setsuItem(1, ['', 'むね', 'が いっぱいに なる。（ことばが 出ない くらい、かんどうする こと。）']),
+            _setsuItem(2, ['', 'かお', 'が ひろい。（しりあいや ともだちが たくさん いる こと。）']),
+          ],
+          bank: const ['かお', '耳', 'むね', '目'],
+        ),
+        // 五 (どっかい): はなしは オリジナル。 DokkaiData を ひらく
+        ...DokkaiData.samples(),
         // しゅご・じゅつご: 6 cau, chia 3 bai
         for (var n = 0; n < _shugoBook.length ~/ 2; n++)
           KokugoLesson(
@@ -2261,6 +2375,7 @@ class KokugoEngine {
     final r = rng ?? Random();
     final int lv = level < 1 ? 1 : (level > 3 ? 3 : level);
     final id = 'kj_${DateTime.now().microsecondsSinceEpoch}';
+    if (kind == 'dokkai') return DokkaiData.generate(r, level: lv);
     final title = {
       for (final e in baseNames[kind]!.entries) e.key: '${e.value} ✨',
     };

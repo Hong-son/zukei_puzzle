@@ -227,7 +227,7 @@ class _KokugoShijiScreenState extends State<KokugoShijiScreen> {
   Widget _item(int i) {
     final it = _items[i];
     final opts = _opts(i);
-    final circ = _erabu ? const ['ア', 'イ', 'ウ', 'エ'] : const ['①', '②', '③', '④'];
+    final circ = _erabu ? const ['ア', 'イ', 'ウ', 'エ', 'オ'] : const ['①', '②', '③', '④', '⑤'];
     final spans = <InlineSpan>[];
     for (final p in it.parts) {
       if (p.blank) continue;

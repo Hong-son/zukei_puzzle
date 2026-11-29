@@ -15,6 +15,7 @@ import 'kokugo_bun_screen.dart';
 import 'kokugo_shiji_screen.dart';
 import 'kokugo_kakijun_screen.dart';
 import 'kokugo_shugo_screen.dart';
+import 'kokugo_dokkai_screen.dart';
 
 class KokugoCategoryScreen extends StatelessWidget {
   final Map<String, dynamic> category;
@@ -84,6 +85,7 @@ class KokugoCategoryScreen extends StatelessWidget {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) {
+                      if (lesson.kind == 'dokkai') return KokugoDokkaiScreen(lesson: lesson);
                       if (lesson.kind == 'hitsujun') return KokugoStrokeScreen(lesson: lesson);
                       if (lesson.kind == 'hantai') return KokugoHantaiScreen(lesson: lesson);
                       if (lesson.kind == 'ruigi') return KokugoRuigiScreen(lesson: lesson);
