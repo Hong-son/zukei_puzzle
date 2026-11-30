@@ -6,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../models/pick_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/dice3d_engine.dart';
 import '../widgets/dice3d_painter.dart';
@@ -51,6 +52,7 @@ class _PickGameScreenState extends State<PickGameScreen> {
       return;
     }
     _tries++;
+    Cheer.onWrong(context, _tries);
     final good = _orient.isNotEmpty && Dice3DEngine.matches(_orient, l.options[_chosen!]);
     if (good) {
       final stars = RewardService.calcStars(_tries);
@@ -143,7 +145,7 @@ class _PickGameScreenState extends State<PickGameScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

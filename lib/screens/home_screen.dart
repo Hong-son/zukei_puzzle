@@ -4,6 +4,7 @@ import '../services/reward_service.dart';
 import '../services/locale_service.dart';
 import 'subject_screen.dart';
 import 'kokugo_menu_screen.dart';
+import '../widgets/parked_card.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -85,6 +86,8 @@ class HomeScreen extends StatelessWidget {
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ),
+          const NebariChip(),
+          const ParkedCard(),
           Expanded(
             child: Align(
               alignment: Alignment.topCenter,

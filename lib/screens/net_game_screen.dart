@@ -6,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../models/net_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/net_engine.dart';
 import '../widgets/hint_dialog.dart';
@@ -45,6 +46,7 @@ class _NetGameScreenState extends State<NetGameScreen> {
   Future<void> _onCheck() async {
     final lang = context.read<LocaleService>().lang;
     _tries++;
+    Cheer.onWrong(context, _tries);
     final missed = <int>[];
     final extra = <int>[];
     for (int i = 0; i < _fold.length; i++) {
@@ -170,7 +172,7 @@ class _NetGameScreenState extends State<NetGameScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

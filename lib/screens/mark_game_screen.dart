@@ -6,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../models/mark_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/mark_engine.dart';
 import '../widgets/hint_dialog.dart';
@@ -84,6 +85,7 @@ class _MarkGameScreenState extends State<MarkGameScreen> {
     final lang = context.read<LocaleService>().lang;
     final l = widget.lesson;
     _tries++;
+    Cheer.onWrong(context, _tries);
     final missing = <int>[];
     final wrong = <int>[];
     for (int i = 0; i < l.nets.length; i++) {
@@ -187,7 +189,7 @@ class _MarkGameScreenState extends State<MarkGameScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

@@ -20,6 +20,7 @@ import '../models/fold_lesson.dart';
 import '../models/calc_lesson.dart';
 import '../models/flip_lesson.dart';
 import '../models/logic_lesson.dart';
+import 'challenge.dart';
 
 class ProgressService extends ChangeNotifier {
   final Map<String, int> _completed = {};
@@ -181,6 +182,7 @@ class ProgressService extends ChangeNotifier {
 
   Future<void> markCompleted(String lessonId) async {
     _completed[lessonId] = completions(lessonId) + 1;
+    await Challenge.I.unpark(lessonId); // ねかせて いた もんだいを とけた
     await _save();
     notifyListeners();
   }

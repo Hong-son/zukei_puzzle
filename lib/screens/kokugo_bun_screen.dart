@@ -5,6 +5,7 @@ import '../widgets/elapsed_timer.dart';
 import '../models/kokugo_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
@@ -67,48 +68,31 @@ class _KokugoBunScreenState extends State<KokugoBunScreen> {
         if (!ok || !mounted) return;
         showDialog(
           context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(lang == 'ja' ? 'ヒント' : (lang == 'en' ? 'Hint' : 'Gợi ý')),
-            content: SizedBox(
-              width: 420,
-              child: SingleChildScrollView(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(
-                    lang == 'ja'
-                        ? 'ことばは かたちを かえても いいよ。'
-                        : lang == 'en'
-                            ? 'You may change the form of each word.'
-                            : 'Được phép đổi dạng của từ.',
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                for (var i = 0; i < _items.length; i++)
-                  if (!_locked[i]) ...[
-                    Text(_items[i].label, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    for (final w in _words(i))
-                      WordHelpCard(
-                        lang: lang,
-                        entry: HelpEntry(
-                          w,
-                          extra: KokugoEngine.bunForms(w).length > 1
-                              ? '${lang == 'ja' ? 'かたち' : (lang == 'en' ? 'Forms' : 'Dạng khác')}: '
-                                  '${KokugoEngine.bunForms(w).where((f) => f != w).join('・')}'
-                              : '',
-                        ),
+          builder: (ctx) => KidHintDialog(
+            lang: lang,
+            text: lang == 'ja'
+                ? 'ことばは かたちを かえても いいよ。\n「だれが」→「いつ・どこで」→「どうした」の じゅんに ならべよう。\nさいごに 「。」を つけるのを わすれずに！'
+                : lang == 'en'
+                    ? 'You may change the form of each word.\nPut them in this order: 「Who」→「When / where」→「What happened」.\nDo not forget 「。」 at the end!'
+                    : 'Được phép đổi dạng của từ.\nSắp xếp theo thứ tự: 「Ai」→「Khi nào / ở đâu」→「Làm gì」.\nĐừng quên thêm 「。」 ở cuối câu!',
+            extra: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              for (var i = 0; i < _items.length; i++)
+                if (!_locked[i]) ...[
+                  Text(_items[i].label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  for (final w in _words(i))
+                    WordHelpCard(
+                      lang: lang,
+                      entry: HelpEntry(
+                        w,
+                        extra: KokugoEngine.bunForms(w).length > 1
+                            ? '${lang == 'ja' ? 'かたち' : (lang == 'en' ? 'Forms' : 'Dạng khác')}: '
+                                '${KokugoEngine.bunForms(w).where((f) => f != w).join('・')}'
+                            : '',
                       ),
-                    const SizedBox(height: 4),
-                  ],
-                const Divider(),
-                Text(
-                    lang == 'ja'
-                        ? 'ぶんの つくりかた\n① だれが（は）\n② いつ・どこで\n③ どうした（ことばを つかう）\n④ さいごに「。」'
-                        : lang == 'en'
-                            ? 'How to build the sentence\n1. Who\n2. When / where\n3. What happened (use the words)\n4. End with 「。」'
-                            : 'Cách đặt câu\n① Ai (は)\n② Khi nào / ở đâu\n③ Làm gì (dùng từ cho sẵn)\n④ Cuối câu thêm 「。」',
-                    style: const TextStyle(fontSize: 15)),
-              ]),
-              ),
-            ),
-            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+                    ),
+                  const SizedBox(height: 4),
+                ],
+            ]),
           ),
         );
       }),
@@ -159,6 +143,7 @@ class _KokugoBunScreenState extends State<KokugoBunScreen> {
       if (!_locked[i]) _mark[i] = _chk[i].every((b) => b) ? 1 : 2;
     }
     _tries++;
+    Cheer.onWrong(context, _tries);
     if (_mark.every((m) => m == 1)) {
       final stars = RewardService.calcStars(_tries);
       final rs = context.read<RewardService>();
@@ -217,7 +202,7 @@ class _KokugoBunScreenState extends State<KokugoBunScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

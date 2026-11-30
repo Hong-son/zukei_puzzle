@@ -4,6 +4,7 @@ import '../widgets/elapsed_timer.dart';
 import '../models/kokugo_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
@@ -115,6 +116,7 @@ class _KokugoRuigiScreenState extends State<KokugoRuigiScreen> {
       }
     }
     _tries++;
+    Cheer.onWrong(context, _tries);
     final seen = <int>{};
     final bad = <String>[];
     for (var r = 0; r < _cells.length; r++) {
@@ -186,7 +188,7 @@ class _KokugoRuigiScreenState extends State<KokugoRuigiScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

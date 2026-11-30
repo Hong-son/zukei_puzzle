@@ -7,6 +7,7 @@ import '../widgets/hint_dialog.dart';
 import '../models/fold_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/fold_engine.dart';
 import 'reward_screen.dart';
@@ -62,6 +63,7 @@ class _FoldGameScreenState extends State<FoldGameScreen> {
       }
     }
     _tries++;
+    Cheer.onWrong(context, _tries);
     var ok = true;
     for (var i = 0; i < _qs.length; i++) {
       if (!FoldEngine.isCorrect(_qs[i], _s1[i], _s2[i])) ok = false;
@@ -119,18 +121,11 @@ class _FoldGameScreenState extends State<FoldGameScreen> {
         if (!mounted) return;
         showDialog(
           context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(lang == 'ja' ? 'ヒント' : (lang == 'en' ? 'Hint' : 'Gợi ý')),
-            content: Text(
-              lang == 'ja'
-                  ? 'ひらくと、おり目を さかいに かがみに うつしたように おなじ かたちが はんたいがわに できるよ。\n1かいめは よこの てんせんを さかいに うえと した、2かいめは たての てんせんを さかいに ひだりと みぎ。\n（${qi + 1}もんめの ${step}かいひらくを ぬったよ）'
+          builder: (ctx) => KidHintDialog(lang: lang, text: lang == 'ja'
+                  ? 'ひらくと、おりめ（てんせん）を さかいに かがみのように おなじ かたちが はんたいがわに できるよ。\n1かいめ：よこの てんせんを さかいに「うえ」と「した」。\n2かいめ：たての てんせんを さかいに「ひだり」と「みぎ」。\n（${qi + 1}もんめの ${step}かいひらくを ぬったよ）'
                   : lang == 'en'
                       ? 'When you unfold, the same shape appears on the other side of the fold line, like a mirror.\nFirst unfold: top and bottom of the horizontal dotted line. Second unfold: left and right of the vertical dotted line.\n(Sheet ${step} of question ${qi + 1} has been filled in.)'
-                      : 'Khi mở ra, hình sẽ xuất hiện đối xứng như trong gương ở phía bên kia nếp gấp.\nLần mở 1: trên và dưới đường chấm ngang. Lần mở 2: trái và phải đường chấm dọc.\n(Đã tô hình mở lần $step của câu ${qi + 1}.)',
-              style: const TextStyle(fontSize: 15),
-            ),
-            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
-          ),
+                      : 'Khi mở ra, hình sẽ xuất hiện đối xứng như trong gương ở phía bên kia nếp gấp.\nLần mở 1: trên và dưới đường chấm ngang. Lần mở 2: trái và phải đường chấm dọc.\n(Đã tô hình mở lần $step của câu ${qi + 1}.)'),
         );
       }),
     );
@@ -159,7 +154,7 @@ class _FoldGameScreenState extends State<FoldGameScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

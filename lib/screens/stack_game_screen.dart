@@ -7,6 +7,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../models/stack_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/stack_engine.dart';
 import '../widgets/hint_dialog.dart';
@@ -88,6 +89,7 @@ class _StackGameScreenState extends State<StackGameScreen> {
       return;
     }
     _tries++;
+    Cheer.onWrong(context, _tries);
     if (a == _correct) {
       final stars = RewardService.calcStars(_tries);
       final rs = context.read<RewardService>();
@@ -146,7 +148,7 @@ class _StackGameScreenState extends State<StackGameScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

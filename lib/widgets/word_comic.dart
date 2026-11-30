@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../services/word_help.dart';
+import '../services/tts_service.dart';
 
 // Truyen tranh dong nho (2-3 khung) bang emoji: tung khung hien ra lan luot, emoji nhun nhay.
 // Cham vao de xem lai.
@@ -95,7 +96,15 @@ class WordHelpCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('「${entry.title}」', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Row(children: [
+          Flexible(child: Text('「${entry.title}」', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: lang == 'ja' ? 'きく' : (lang == 'en' ? 'Listen' : 'Nghe'),
+            icon: const Icon(Icons.volume_up, color: Color(0xFF1E88E5)),
+            onPressed: () => Tts.I.speak('${entry.title}。$meaning', lang),
+          ),
+        ]),
         const SizedBox(height: 4),
         WordComic(wordKey: entry.key),
         if (meaning.isNotEmpty) ...[
@@ -128,5 +137,5 @@ Future<void> showWordHelpDialog(BuildContext context, List<HelpEntry> entries, S
       ),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
     ),
-  );
+  ).then((_) => Tts.I.stop());
 }

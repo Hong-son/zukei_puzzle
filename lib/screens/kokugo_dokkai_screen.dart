@@ -5,6 +5,7 @@ import '../models/kokugo_lesson.dart';
 import '../services/dokkai_data.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../widgets/elapsed_timer.dart';
 import '../widgets/hint_dialog.dart';
@@ -197,6 +198,7 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
       }
     }
     _tries++;
+    Cheer.onWrong(context, _tries);
     final bad = <int>{for (var i = 0; i < _items.length; i++) if (!_isCorrect(i)) i};
     if (bad.isEmpty) {
       final stars = RewardService.calcStars(_tries);
@@ -255,13 +257,7 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
         final hint = (hm[lang] as String?) ?? (hm['ja'] as String);
         showDialog(
           context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(_t(lang, 'ヒント', 'Hint', 'Gợi ý')),
-            content: Text(
-                '$hint\n${_t(lang, '（${_items[qi].label}の こたえを いれたよ）', '(The answer to ${_items[qi].label} is filled in.)', '(Đã điền đáp án câu ${_items[qi].label}.)')}',
-                style: const TextStyle(fontSize: 15)),
-            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
-          ),
+          builder: (ctx) => KidHintDialog(lang: lang, text: '$hint\n${_t(lang, '（${_items[qi].label}の こたえを いれたよ）', '(The answer to ${_items[qi].label} is filled in.)', '(Đã điền đáp án câu ${_items[qi].label}.)')}'),
         );
       }),
     );
@@ -605,7 +601,7 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

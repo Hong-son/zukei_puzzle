@@ -3,15 +3,19 @@ import 'package:provider/provider.dart';
 import 'services/reward_service.dart';
 import 'services/locale_service.dart';
 import 'services/progress_service.dart';
+import 'services/challenge.dart';
 import 'screens/home_screen.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  Challenge.I.load();
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => RewardService()),
         ChangeNotifierProvider(create: (_) => LocaleService()),
         ChangeNotifierProvider(create: (_) => ProgressService()),
+        ChangeNotifierProvider.value(value: Challenge.I),
       ],
       child: const ZukeiPuzzleApp(),
     ),

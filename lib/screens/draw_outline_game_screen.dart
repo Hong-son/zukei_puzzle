@@ -6,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../models/lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/puzzle_solver.dart';
 import '../widgets/hint_dialog.dart';
@@ -247,6 +248,7 @@ class _DrawOutlineGameScreenState extends State<DrawOutlineGameScreen> {
   Future<void> _onCheck() async {
     final lang = context.read<LocaleService>().lang;
     _tries++;
+    Cheer.onWrong(context, _tries);
     final res = _validate();
     if (res.ok) {
       final stars = RewardService.calcStars(_tries);
@@ -353,7 +355,7 @@ class _DrawOutlineGameScreenState extends State<DrawOutlineGameScreen> {
         title: Text(lesson.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

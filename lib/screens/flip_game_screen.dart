@@ -6,6 +6,7 @@ import '../widgets/hint_dialog.dart';
 import '../models/flip_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import 'reward_screen.dart';
 
@@ -49,6 +50,7 @@ class _FlipGameScreenState extends State<FlipGameScreen> {
       return;
     }
     _tries++;
+    Cheer.onWrong(context, _tries);
     var ok = true;
     for (var i = 0; i < _qs.length; i++) {
       if (_sel[i] != _qs[i].answer) ok = false;
@@ -97,24 +99,17 @@ class _FlipGameScreenState extends State<FlipGameScreen> {
         if (!mounted) return;
         showDialog(
           context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(_t(lang, 'ヒント', 'Hint', 'Gợi ý')),
-            content: Text(
-              mirror
+          builder: (ctx) => KidHintDialog(lang: lang, text: mirror
                   ? _t(
                       lang,
-                      'かがみに うつすと 右と 左が はんたいに なるよ。ひだりの ところの ずは 右に、右の ずは ひだりに うつる。よこむきの や じるしは むきも はんたいに なるよ。うえと したの ばしょは かわらないよ。（${qi + 1}もんめの こたえを えらんだよ）',
-                      'In a mirror, left and right swap. The left picture moves to the right and vice versa. Horizontal arrows also point the other way. Top and bottom stay where they are. (The answer to question ${qi + 1} is selected.)',
-                      'Trong gương, trái và phải đổi chỗ: hình bên trái sang phải và ngược lại. Mũi tên ngang cũng đổi hướng. Trên và dưới giữ nguyên chỗ. (Đã chọn đáp án câu ${qi + 1}.)')
+                      'かがみに うつすと「ひだり」と「みぎ」が ぎゃくに なるよ。\nひだりの ずは みぎへ、みぎの ずは ひだりへ うつるよ。\nよこむきの やじるしも むきが はんたいに なるよ。\n「うえ」と「した」は かわらないよ！\n（${qi + 1}もんめの こたえを えらんだよ）',
+                      'In a mirror, 「left」 and 「right」 swap.\nThe left picture moves to the right, and the right one to the left.\nHorizontal arrows also point the other way.\n「Top」 and 「bottom」 stay the same!\n(The answer to question ${qi + 1} is selected.)',
+                      'Trong gương, 「trái」 và 「phải」 đổi chỗ cho nhau.\nHình bên trái sang phải, hình bên phải sang trái.\nMũi tên ngang cũng đổi hướng.\n「Trên」 và 「dưới」 giữ nguyên!\n(Đã chọn đáp án câu ${qi + 1}.)')
                   : _t(
                       lang,
-                      '1かい ころがすと、かたちは 右へ 90ど（とけいまわり）まわるよ。ひだりうえは みぎうえへ、みぎうえは みぎしたへ すすみ、▲や ◀の むきも 90どずつ まわるよ。（${qi + 1}もんめの こたえを えらんだよ）',
-                      'Each roll turns the shape 90° to the right (clockwise). The top-left goes to the top-right, the top-right to the bottom-right, and triangles turn 90° too. (The answer to question ${qi + 1} is selected.)',
-                      'Mỗi lần lăn, hình xoay 90° sang phải (theo chiều kim đồng hồ): ô trên-trái sang trên-phải, trên-phải xuống dưới-phải, các tam giác cũng xoay 90°. (Đã chọn đáp án câu ${qi + 1}.)'),
-              style: const TextStyle(fontSize: 15),
-            ),
-            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
-          ),
+                      '1かい ころがすと、かたちは「みぎ」へ 90ど まわるよ。（とけいと おなじ まわりかた）\nひだりうえ → みぎうえ → みぎした の じゅんに すすむよ。\n▲や ◀も 90どずつ まわるよ。\n（${qi + 1}もんめの こたえを えらんだよ）',
+                      'Each roll turns the shape 「90° to the right」 (clockwise).\nTop-left → top-right → bottom-right.\nTriangles turn 90° too.\n(The answer to question ${qi + 1} is selected.)',
+                      'Mỗi lần lăn, hình xoay 「90° sang phải」 (theo chiều kim đồng hồ).\nTrên-trái → trên-phải → dưới-phải.\nCác tam giác cũng xoay 90°.\n(Đã chọn đáp án câu ${qi + 1}.)')),
         );
       }),
     );
@@ -139,7 +134,7 @@ class _FlipGameScreenState extends State<FlipGameScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

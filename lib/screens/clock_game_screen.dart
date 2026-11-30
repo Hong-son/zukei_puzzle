@@ -6,6 +6,7 @@ import '../widgets/hint_dialog.dart';
 import '../models/clock_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/clock_engine.dart';
 import 'reward_screen.dart';
@@ -96,6 +97,7 @@ class _ClockGameScreenState extends State<ClockGameScreen> {
       return;
     }
     _tries++;
+    Cheer.onWrong(context, _tries);
     if (List.generate(_qs.length, _ok).every((c) => c)) {
       final stars = RewardService.calcStars(_tries);
       final rs = context.read<RewardService>();
@@ -139,18 +141,11 @@ class _ClockGameScreenState extends State<ClockGameScreen> {
         setState(() => _m[target] = ClockEngine.minuteAngle(_qs[target].minute));
         showDialog(
           context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(lang == 'ja' ? 'ヒント' : (lang == 'en' ? 'Hint' : 'Gợi ý')),
-            content: Text(
-              lang == 'ja'
-                  ? '(${target + 1}) の ながい はりを いれたよ。\nみじかい はりが すうじに ぴったり あって いたら「ちょうど」。ながい はりは 12 を さすよ。\nすうじと すうじの まんなかに あったら「30ぷん」。ながい はりは 6 を さすよ。'
+          builder: (ctx) => KidHintDialog(lang: lang, text: lang == 'ja'
+                  ? 'みじかい はりが すうじに ぴったり あって いたら「ちょうど」。ながい はりは「12」を さすよ。\nすうじと すうじの まんなかに あったら「30ぷん」。ながい はりは「6」を さすよ。\n（${target + 1}の ながい はりを いれたよ）'
                   : lang == 'en'
                       ? 'I placed the long hand for (${target + 1}).\nIf the short hand points exactly at a number, it is "o\'clock" and the long hand points to 12.\nIf the short hand is halfway between two numbers, it is "30 minutes" and the long hand points to 6.'
-                      : 'Đã đặt kim dài cho câu (${target + 1}).\nNếu kim ngắn chỉ đúng vào một con số thì là "giờ đúng", kim dài chỉ số 12.\nNếu kim ngắn nằm giữa hai con số thì là "30 phút", kim dài chỉ số 6.',
-              style: const TextStyle(fontSize: 16),
-            ),
-            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
-          ),
+                      : 'Đã đặt kim dài cho câu (${target + 1}).\nNếu kim ngắn chỉ đúng vào một con số thì là "giờ đúng", kim dài chỉ số 12.\nNếu kim ngắn nằm giữa hai con số thì là "30 phút", kim dài chỉ số 6.'),
         );
       }),
     );
@@ -181,7 +176,7 @@ class _ClockGameScreenState extends State<ClockGameScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

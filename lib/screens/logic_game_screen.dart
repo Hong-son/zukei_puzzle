@@ -8,6 +8,7 @@ import '../models/logic_lesson.dart';
 import '../services/logic_engine.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import 'reward_screen.dart';
 
@@ -120,6 +121,7 @@ class _LogicGameScreenState extends State<LogicGameScreen> {
       }
     }
     _tries++;
+    Cheer.onWrong(context, _tries);
     var ok = true;
     for (var i = 0; i < _qs.length; i++) {
       if (!_isCorrect(i)) ok = false;
@@ -199,13 +201,7 @@ class _LogicGameScreenState extends State<LogicGameScreen> {
         if (!mounted) return;
         showDialog(
           context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(_t(lang, 'ヒント', 'Hint', 'Gợi ý')),
-            content: Text(
-                '${_hintText(_qs[qi], lang)}\n${_t(lang, '（${qi + 1}もんめの こたえを いれたよ）', '(The answer to question ${qi + 1} is filled in.)', '(Đã điền đáp án câu ${qi + 1}.)')}',
-                style: const TextStyle(fontSize: 15)),
-            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
-          ),
+          builder: (ctx) => KidHintDialog(lang: lang, text: '${_hintText(_qs[qi], lang)}\n${_t(lang, '（${qi + 1}もんめの こたえを いれたよ）', '(The answer to question ${qi + 1} is filled in.)', '(Đã điền đáp án câu ${qi + 1}.)')}'),
         );
       }),
     );
@@ -273,7 +269,7 @@ class _LogicGameScreenState extends State<LogicGameScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

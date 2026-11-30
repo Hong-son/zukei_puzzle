@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/locale_service.dart';
 import '../services/progress_service.dart';
+import '../services/challenge.dart';
 import '../services/dice_engine.dart';
 import '../services/net_engine.dart';
 import '../services/mark_engine.dart';
@@ -294,6 +295,7 @@ class _DiceCategoryScreenState extends State<DiceCategoryScreen> {
   Widget build(BuildContext context) {
     final lang = context.watch<LocaleService>().lang;
     final progress = context.watch<ProgressService>();
+    context.watch<Challenge>(); // 🌙 の ひょうじを こうしん
     final cat = widget.category;
     final doneLabel = lang == 'ja' ? 'かいクリア' : lang == 'en' ? 'times cleared' : 'lần hoàn thành';
     final names = {
@@ -399,7 +401,14 @@ class _DiceCategoryScreenState extends State<DiceCategoryScreen> {
                   ),
                   title: Text(t[lang] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: done ? Text('✓ $n $doneLabel') : null,
-                  trailing: const Icon(Icons.arrow_forward_ios),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text('⭐${Challenge.rewardFor((lesson.difficulty as int))}',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFF9A825))),
+                    const SizedBox(width: 6),
+                    Challenge.I.isParked(id)
+                        ? const Text('🌙', style: TextStyle(fontSize: 26))
+                        : const Icon(Icons.arrow_forward_ios),
+                  ]),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => _screenFor(lesson)),

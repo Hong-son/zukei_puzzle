@@ -6,6 +6,7 @@ import '../widgets/hint_dialog.dart';
 import '../models/clock_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/clock_engine.dart';
 import 'reward_screen.dart';
@@ -111,6 +112,7 @@ class _ClockSpanScreenState extends State<ClockSpanScreen> {
       return;
     }
     _tries++;
+    Cheer.onWrong(context, _tries);
     if (List.generate(_qs.length, _ok).every((c) => c)) {
       final stars = RewardService.calcStars(_tries);
       final rs = context.read<RewardService>();
@@ -155,40 +157,25 @@ class _ClockSpanScreenState extends State<ClockSpanScreen> {
           final q = _qs[target];
           showDialog(
             context: context,
-            builder: (ctx) => AlertDialog(
-              title: Text(lang == 'ja' ? 'ヒント' : (lang == 'en' ? 'Hint' : 'Gợi ý')),
-              content: SingleChildScrollView(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(
-                    lang == 'ja'
-                        ? '(${target + 1}) かがみの 中では ひだりと みぎが ぎゃくに なるよ。ほんとうの とけいは こう 見えるよ。みじかい はりと ながい はりを よんで みよう。'
-                        : lang == 'en'
-                            ? '(${target + 1}) In a mirror, left and right are swapped. This is how the real clock looks. Read the short and long hands.'
-                            : '(${target + 1}) Trong gương, trái và phải bị đảo ngược. Đồng hồ thật trông như thế này. Hãy đọc kim ngắn và kim dài.',
-                    style: const TextStyle(fontSize: 15, height: 1.5),
-                  ),
-                  const SizedBox(height: 8),
-                  ClockFace(
-                    size: 190,
-                    hourAngle: ClockEngine.hourAngle(q.hour, q.minute),
-                    minuteAngle: ClockEngine.minuteAngle(q.minute),
-                  ),
-                ]),
+            builder: (ctx) => KidHintDialog(
+              lang: lang,
+              text: lang == 'ja'
+                  ? '(${target + 1}) かがみの なかでは ひだりと みぎが ぎゃくに なるよ。\nしたの とけいが ほんとうの とけいの すがただよ。\nみじかい はり（○じ）→ ながい はり（○ぷん）の じゅんに よんでみよう！'
+                  : lang == 'en'
+                      ? '(${target + 1}) In a mirror, left and right are swapped.\nThe clock below is the real clock.\nRead the short hand (hour) first, then the long hand (minutes)!'
+                      : '(${target + 1}) Trong gương, trái và phải bị đảo ngược.\nĐồng hồ bên dưới là đồng hồ thật.\nĐọc kim ngắn (giờ) trước, rồi kim dài (phút)!',
+              extra: ClockFace(
+                size: 190,
+                hourAngle: ClockEngine.hourAngle(q.hour, q.minute),
+                minuteAngle: ClockEngine.minuteAngle(q.minute),
               ),
-              actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
             ),
           );
           return;
         }
         showDialog(
           context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(lang == 'ja' ? 'ヒント' : (lang == 'en' ? 'Hint' : 'Gợi ý')),
-            content: SingleChildScrollView(
-              child: Text(_hintText(target, lang), style: const TextStyle(fontSize: 16, height: 1.5)),
-            ),
-            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
-          ),
+          builder: (ctx) => KidHintDialog(lang: lang, text: _hintText(target, lang)),
         );
       }),
     );
@@ -224,10 +211,10 @@ class _ClockSpanScreenState extends State<ClockSpanScreen> {
     final now = ClockEngine.timeText(h, m);
     if (m == 0) {
       return lang == 'ja'
-          ? '$no いまは ${h}じ。${to}じまで、${h}じ → ${to}じ。なんじかん すすむかな？ ${to} − $h を けいさんしよう。'
+          ? '$no いまは ${h}じ。\n${to}じまで、${h}じ → ${to}じ。 なんじかん すすむかな？\n「$to − $h」を けいさんしよう。'
           : lang == 'en'
-              ? '$no It is $h o\'clock now. From $h to $to o\'clock: how many hours? Calculate $to − $h.'
-              : '$no Bây giờ là $h giờ. Từ $h giờ đến $to giờ là mấy tiếng? Hãy tính $to − $h.';
+              ? '$no It is $h o\'clock now.\nFrom $h to $to o\'clock: how many hours?\nCalculate 「$to − $h」.'
+              : '$no Bây giờ là $h giờ.\nTừ $h giờ đến $to giờ là mấy tiếng?\nHãy tính 「$to − $h」.';
     }
     final first = 60 - m;
     final restH = to - (h + 1);
@@ -255,7 +242,7 @@ class _ClockSpanScreenState extends State<ClockSpanScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

@@ -6,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../models/hide_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/hide_engine.dart';
 import '../widgets/hint_dialog.dart';
@@ -62,6 +63,7 @@ class _HideGameScreenState extends State<HideGameScreen> {
   Future<void> _onCheck() async {
     final lang = context.read<LocaleService>().lang;
     _tries++;
+    Cheer.onWrong(context, _tries);
     final set = _sel.toList()..sort();
     final ok = _sols.any((s) =>
         s.length == set.length &&
@@ -154,7 +156,7 @@ class _HideGameScreenState extends State<HideGameScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/locale_service.dart';
 import '../services/progress_service.dart';
+import '../services/challenge.dart';
 import '../services/pyramid_engine.dart';
 import '../models/pyramid_lesson.dart';
 import 'pyramid_game_screen.dart';
@@ -81,6 +82,7 @@ class _PyramidCategoryScreenState extends State<PyramidCategoryScreen> {
   Widget build(BuildContext context) {
     final lang = context.watch<LocaleService>().lang;
     final progress = context.watch<ProgressService>();
+    context.watch<Challenge>(); // 🌙 の ひょうじを こうしん
     final cat = widget.category;
     final catName = (cat['name'] as Map<String, String>)[lang] ?? '';
     final doneLabel = lang == 'ja' ? 'かいクリア' : lang == 'en' ? 'times cleared' : 'lần hoàn thành';
@@ -137,7 +139,14 @@ class _PyramidCategoryScreenState extends State<PyramidCategoryScreen> {
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Text(
                       '$kind  ${lesson.levels}だん${done ? '   ✓ $n $doneLabel' : ''}'),
-                  trailing: const Icon(Icons.arrow_forward_ios),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text('⭐${Challenge.rewardFor(lesson.difficulty)}',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFF9A825))),
+                    const SizedBox(width: 6),
+                    Challenge.I.isParked(lesson.id)
+                        ? const Text('🌙', style: TextStyle(fontSize: 26))
+                        : const Icon(Icons.arrow_forward_ios),
+                  ]),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => PyramidGameScreen(lesson: lesson)),

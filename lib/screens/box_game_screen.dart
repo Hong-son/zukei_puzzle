@@ -4,6 +4,7 @@ import '../widgets/elapsed_timer.dart';
 import '../models/view_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/view_engine.dart';
 import '../widgets/hint_dialog.dart';
@@ -71,6 +72,7 @@ class _BoxGameScreenState extends State<BoxGameScreen> {
       }
     }
     _tries++;
+    Cheer.onWrong(context, _tries);
     var ok = true;
     for (var i = 0; i < _ans.length; i++) {
       for (var v = 0; v < _ans[i].length; v++) {
@@ -152,7 +154,7 @@ class _BoxGameScreenState extends State<BoxGameScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

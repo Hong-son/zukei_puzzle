@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/locale_service.dart';
 import '../services/progress_service.dart';
+import '../services/challenge.dart';
 import '../services/kokugo_engine.dart';
 import 'kokugo_game_screen.dart';
 import 'kokugo_stroke_screen.dart';
@@ -26,6 +27,7 @@ class KokugoCategoryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final lang = context.watch<LocaleService>().lang;
     final progress = context.watch<ProgressService>();
+    context.watch<Challenge>(); // 🌙 の ひょうじを こうしん
     final kinds = (tile['kinds'] as List).cast<String>();
     final color = tile['color'] as Color;
     final name = (tile['name'] as Map<String, String>)[lang] ?? '';
@@ -81,7 +83,14 @@ class KokugoCategoryScreen extends StatelessWidget {
                   title: Text(lesson.title[lang] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Text(
                       '${lesson.items.length}もん${done ? '   ✓ $n $doneLabel' : ''}'),
-                  trailing: const Icon(Icons.arrow_forward_ios),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text('⭐${Challenge.rewardFor(lesson.difficulty)}',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFF9A825))),
+                    const SizedBox(width: 6),
+                    Challenge.I.isParked(lesson.id)
+                        ? const Text('🌙', style: TextStyle(fontSize: 26))
+                        : const Icon(Icons.arrow_forward_ios),
+                  ]),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) {

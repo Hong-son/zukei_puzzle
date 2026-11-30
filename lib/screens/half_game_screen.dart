@@ -6,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../models/half_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/half_engine.dart';
 import '../widgets/hint_dialog.dart';
@@ -60,6 +61,7 @@ class _HalfGameScreenState extends State<HalfGameScreen> {
       return;
     }
     _tries++;
+    Cheer.onWrong(context, _tries);
     final truth = _truth;
     final extra = _marked.difference(truth);
     final missing = truth.difference(_marked);
@@ -178,7 +180,7 @@ class _HalfGameScreenState extends State<HalfGameScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(

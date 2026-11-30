@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../widgets/elapsed_timer.dart';
+import 'package:provider/provider.dart';
+import '../services/challenge.dart';
+import '../services/reward_service.dart';
 
 class RewardScreen extends StatefulWidget {
   final int tries;
@@ -19,29 +22,54 @@ class RewardScreen extends StatefulWidget {
 
 class _RewardScreenState extends State<RewardScreen> {
   late final Future<TimeResult?> _time;
+  late final ChallengePending _ch;
 
   @override
   void initState() {
     super.initState();
+    _ch = Challenge.I.takePending();
     _time = TimeRecord.finish();
+    // 2かい まちがえても あきらめずに とけたら「ねばりスタンプ」
+    if (widget.tries >= 3) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _grantStamp());
+    }
+  }
+
+  int _stampNo = 0;
+  bool _stampBonus = false;
+
+  Future<void> _grantStamp() async {
+    final rs = context.read<RewardService>();
+    final n = await Challenge.I.addNebari();
+    final bonus = n % Challenge.nebariEvery == 0;
+    if (bonus) await rs.addReward(Challenge.nebariBonus);
+    if (!mounted) return;
+    setState(() {
+      _stampNo = n;
+      _stampBonus = bonus;
+    });
   }
 
   int get tries => widget.tries;
   int get starsEarned => widget.starsEarned;
 
   Map<String, dynamic> get rewardData {
+    if (_ch.badge == 'comeback') {
+      return {'stamp': '🏆', 'title': 'さいちょうせん せいこう！', 'sub': 'ねかせて おいた もんだいを とけたよ！',
+          'color': const Color(0xFF7E57C2)};
+    } else if (_ch.badge == 'hard') {
+      return {'stamp': '🏅', 'title': 'むずかしい もんだいを とけた！', 'sub': 'あきらめずに かんがえた きみの かちだよ！',
+          'color': const Color(0xFFFB8C00)};
+    }
     if (tries == 1) {
       return {'stamp': '🌟', 'title': 'かんぺき！', 'sub': 'いっかいで できたよ！',
           'color': const Color(0xFFFFD700)};
-    } else if (tries <= 3) {
-      return {'stamp': '⭐', 'title': 'すごい！', 'sub': 'よく できました！',
+    } else if (tries == 2) {
+      return {'stamp': '⭐', 'title': 'すごい！', 'sub': 'まちがえても もういちど ちょうせん できたね！',
           'color': const Color(0xFF4CAF50)};
-    } else if (tries <= 5) {
-      return {'stamp': '👍', 'title': 'がんばったね！', 'sub': 'つぎも がんばろう！',
-          'color': const Color(0xFF2196F3)};
     } else {
-      return {'stamp': '😊', 'title': 'よく できました！', 'sub': 'れんしゅうを つづけよう！',
-          'color': Colors.orange};
+      return {'stamp': '💪', 'title': 'ねばりづよい！', 'sub': '$tries かい ちょうせんして とけたよ！ あきらめない ちからが すごい！',
+          'color': const Color(0xFFEF6C00)};
     }
   }
 
@@ -80,7 +108,7 @@ class _RewardScreenState extends State<RewardScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(
-                  starsEarned,
+                  starsEarned > 8 ? 8 : starsEarned,
                   (i) => const Icon(Icons.star, color: Colors.amber, size: 36)
                       .animate(delay: Duration(milliseconds: 700 + i * 200))
                       .scale(curve: Curves.elasticOut),
@@ -94,6 +122,41 @@ class _RewardScreenState extends State<RewardScreen> {
                           fontWeight: FontWeight.bold))
                   .animate()
                   .fadeIn(delay: 800.ms),
+              if (_ch.firstBonus > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('✨ 1かいで せいかい ボーナス ⭐+${_ch.firstBonus} も ふくむよ！',
+                          style: const TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.bold))
+                      .animate()
+                      .fadeIn(delay: 900.ms),
+                ),
+              if (_ch.bonus > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('🌙 さいちょうせん ボーナス ⭐+${_ch.bonus} も ふくむよ！',
+                          style: const TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.bold))
+                      .animate()
+                      .fadeIn(delay: 900.ms),
+                ),
+              if (_stampNo > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white24,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                    child: Text(
+                      _stampBonus
+                          ? '🎉 ねばりスタンプが ${Challenge.nebariEvery}こ たまった！ ⭐+${Challenge.nebariBonus} ボーナス！'
+                          : '💪 ねばりスタンプ ${_stampNo}こめ！ あと ${Challenge.nebariEvery - _stampNo % Challenge.nebariEvery}こで ⭐+${Challenge.nebariBonus}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                  ).animate().fadeIn(delay: 300.ms).scale(curve: Curves.elasticOut),
+                ),
               const SizedBox(height: 14),
               FutureBuilder<TimeResult?>(
                 future: _time,

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../widgets/elapsed_timer.dart';
+import 'challenge.dart';
+import 'cheer.dart';
 
 class RewardService extends ChangeNotifier {
   int _totalStars = 0;
@@ -34,9 +37,21 @@ class RewardService extends ChangeNotifier {
     return true;
   }
 
+  // ほし: もんだいの むずかしさ (1〜3) で きまる。 はじめから ごほうびが わかるので、まちがえても へらない。
+  //  ・やさしい 2  ／ ふつう 4  ／ むずかしい 6
+  //  ・「あとで ちょうせん」に しておいた もんだいを とけたら ボーナス +2
+  //  ・1かいで せいかい したら ボーナス +1 (さきには おしえない)
   static int calcStars(int tries) {
-    if (tries == 1) return 3;
-    if (tries <= 3) return 2;
-    return 1;
+    Cheer.cancel();
+    final d = TimeRecord.currentDifficulty;
+    var badge = d >= 3 ? 'hard' : '';
+    var bonus = 0;
+    if (Challenge.I.isParked(TimeRecord.currentId)) {
+      bonus = Challenge.comebackBonus;
+      badge = 'comeback';
+    }
+    final first = tries == 1 ? Challenge.firstTryBonus : 0; // 1かいで せいかい: おどろきの ボーナス
+    Challenge.I.setPending(badge, bonus, TimeRecord.elapsedSeconds, first);
+    return Challenge.rewardFor(d) + bonus + first;
   }
 }

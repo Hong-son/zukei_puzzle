@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/locale_service.dart';
 import '../services/progress_service.dart';
+import '../services/challenge.dart';
 import '../services/logic_engine.dart';
 import '../models/logic_lesson.dart';
 import 'logic_game_screen.dart';
@@ -88,6 +89,7 @@ class LogicCategoryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final lang = context.watch<LocaleService>().lang;
     final progress = context.watch<ProgressService>();
+    context.watch<Challenge>(); // 🌙 の ひょうじを こうしん
     final catName = (category['name'] as Map<String, String>)[lang] ?? '';
     final color = category['color'] as Color;
     final doneLabel = lang == 'ja' ? 'かいクリア' : lang == 'en' ? 'times cleared' : 'lần hoàn thành';
@@ -132,7 +134,14 @@ class LogicCategoryScreen extends StatelessWidget {
                   ),
                   title: Text(lesson.title[lang] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Text('${lesson.questions.length}もん${done ? '   ✓ $n $doneLabel' : ''}'),
-                  trailing: const Icon(Icons.arrow_forward_ios),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text('⭐${Challenge.rewardFor(lesson.difficulty)}',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFF9A825))),
+                    const SizedBox(width: 6),
+                    Challenge.I.isParked(lesson.id)
+                        ? const Text('🌙', style: TextStyle(fontSize: 26))
+                        : const Icon(Icons.arrow_forward_ios),
+                  ]),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => LogicGameScreen(lesson: lesson)),

@@ -6,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../models/dotsquare_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
+import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/dotsquare_engine.dart';
 import '../widgets/hint_dialog.dart';
@@ -132,6 +133,7 @@ class _DotSquareGameScreenState extends State<DotSquareGameScreen> {
     final lang = context.read<LocaleService>().lang;
     final l = widget.lesson;
     _tries++;
+    Cheer.onWrong(context, _tries);
     final wrong = <int>{};
     bool empty = false;
     for (int i = 0; i < l.areas.length; i++) {
@@ -251,7 +253,7 @@ class _DotSquareGameScreenState extends State<DotSquareGameScreen> {
         title: Text(l.title[lang] ?? '',
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
-          ElapsedTimer(lessonId: widget.lesson.id),
+          ElapsedTimer(lessonId: widget.lesson.id, title: widget.lesson.title, difficulty: widget.lesson.difficulty),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(
