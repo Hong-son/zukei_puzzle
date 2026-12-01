@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -55,6 +56,57 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
   double _fs = 20;
   bool _storyOpen = true;
 
+  // ---- あてずっぽう ぼうし: まちがえたら ぶんしょうを よみなおして から えらびなおす ----
+  late List<int> _wrongCount; // もんだいごとの まちがえた かいすう
+  final Set<int> _reread = {}; // よみなおしちゅうの もんだい
+  final Map<int, int> _waitMs = {}; // のこり じかん (ms)
+  final Map<int, int> _waitTotal = {};
+  Timer? _tick;
+
+  static int _waitFor(int n) => min(10, 4 + 2 * (n - 1)) * 1000; // 4, 6, 8, 10びょう
+
+  void _startTick() {
+    _tick ??= Timer.periodic(const Duration(milliseconds: 250), (_) {
+      if (!mounted) {
+        _tick?.cancel();
+        _tick = null;
+        return;
+      }
+      var any = false;
+      setState(() {
+        for (final k in _waitMs.keys.toList()) {
+          final v = _waitMs[k]! - 250;
+          if (v > 0) {
+            _waitMs[k] = v;
+            any = true;
+          } else {
+            _waitMs[k] = 0;
+          }
+        }
+      });
+      if (!any) {
+        _tick?.cancel();
+        _tick = null;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  // 「せん ばんごう」が ある だんらく
+  int _paraOfMark(int mark) {
+    for (var p = 0; p < _story.paragraphs.length; p++) {
+      for (final seg in _story.paragraphs[p]) {
+        if (seg is List && seg[0] == mark) return p;
+      }
+    }
+    return -1;
+  }
+
   List<KokugoItem> get _items => widget.lesson.items;
 
   @override
@@ -71,6 +123,10 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
     _tiles = List.generate(_items.length, (_) => <int>[]);
     _gone = List.generate(_items.length, (_) => <int>{});
     _hl = List.filled(_items.length, 0);
+    _wrongCount = List.filled(_items.length, 0);
+    _reread.clear();
+    _waitMs.clear();
+    _waitTotal.clear();
   }
 
   bool _hasTiles(int i) => _items[i].extra['tiles'] != null;
@@ -191,6 +247,11 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
 
   Future<void> _onCheck() async {
     final lang = context.read<LocaleService>().lang;
+    if (_reread.isNotEmpty) {
+      _snack(_t(lang, '📖 まず ぶんしょうを よみなおして から、えらびなおそう！',
+          '📖 Read the story again first, then choose again!', '📖 Hãy đọc lại đoạn văn trước, rồi chọn lại nhé!'));
+      return;
+    }
     for (var i = 0; i < _items.length; i++) {
       if (!_isAnswered(i)) {
         _snack(_t(lang, 'まだ こたえて いない もんだいが あるよ', 'Some questions are not answered yet', 'Còn câu chưa trả lời'));
@@ -213,10 +274,24 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
       );
       return;
     }
-    setState(() => _wrong = bad);
+    setState(() {
+      _wrong = bad;
+      // えらぶ もんだいは、あてずっぽうで つづけて えらべない ように「よみなおし」を はさむ
+      for (final i in bad) {
+        if (_items[i].extra['type'] != 'choice') continue;
+        _wrongCount[i]++;
+        _sel[i] = -1;
+        _reread.add(i);
+        _waitTotal[i] = _waitFor(_wrongCount[i]);
+        _waitMs[i] = _waitTotal[i]!;
+        if (_wrongCount[i] >= 2 && _hl[i] < _wrongCount[i] - 1 && _hl[i] < 2) _hl[i] = _wrongCount[i] - 1;
+      }
+    });
+    if (_reread.isNotEmpty) _startTick();
     final names = (bad.toList()..sort()).map((i) => _items[i].label).join('');
-    _snack(_t(lang, 'ちがう もんだいが あるよ：$names  🐻の ヒントを つかって みよう！',
-        'Check these questions: $names. Try the bear\'s hints!', 'Câu chưa đúng: $names. Thử xin gợi ý của chú gấu nhé!'));
+    _snack(_t(lang, 'ちがう もんだいが あるよ：$names  📖 ぶんしょうを ゆっくり よみなおして みよう！',
+        'Check these questions: $names. Read the story again slowly!',
+        'Câu chưa đúng: $names. Hãy đọc lại đoạn văn thật chậm nhé!'));
   }
 
   void _onHint() {
@@ -251,6 +326,7 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
           }
           _locked.add(qi);
           _wrong.remove(qi);
+          _reread.remove(qi);
         });
         final hs = (e['h'] as List);
         final hm = hs.last as Map;
@@ -709,7 +785,12 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
             child: RubyText('「$ctx」', style: const TextStyle(fontSize: 15, height: 1.6, color: Colors.black87)),
           ),
         const SizedBox(height: 8),
-        if (extract) _extractBody(i, e) else _choiceBody(i, e),
+        if (extract)
+          _extractBody(i, e)
+        else if (_reread.contains(i))
+          _rereadPanel(i, e, lang)
+        else
+          _choiceBody(i, e),
         _hintArea(i, lang),
         if (!wide && !_paper)
           Align(
@@ -720,6 +801,97 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
               label: Text(_t(lang, 'ぶんしょうを 見る', 'Open story', 'Xem đoạn văn')),
             ),
           ),
+      ]),
+    );
+  }
+
+  // まちがえた あとの「よみなおし」カード。ぶんしょうの ヒントの ちかくを ここに だす。
+  Widget _rereadPanel(int i, Map<String, dynamic> e, String lang) {
+    final mark = e['mark'] as int;
+    final p = _paraOfMark(mark);
+    final remain = _waitMs[i] ?? 0;
+    final total = _waitTotal[i] ?? 4000;
+    final ready = remain <= 0;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF8E1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFFFB300), width: 2),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('🐻', style: TextStyle(fontSize: 32)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _t(
+                  lang,
+                  'もういちど、ぶんしょうを ゆっくり よんでみよう。\nこたえの ヒントは、ぶんしょうの なかに かくれているよ！',
+                  'Let\'s read the story slowly once more.\nThe clue to the answer is hidden in the story!',
+                  'Hãy đọc lại đoạn văn thật chậm nhé.\nManh mối của đáp án nằm ngay trong đoạn văn đó!'),
+              style: const TextStyle(fontSize: 15, height: 1.6, fontWeight: FontWeight.bold, color: Color(0xFF5D4037)),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        if (_paper)
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+            child: Text(
+              _t(
+                  lang,
+                  '📄 プリントの「${_circ[mark - 1]}」の ところと、そのまえの ぶんを よみなおそう。',
+                  '📄 Re-read the part marked 「${_circ[mark - 1]}」 on the sheet and the sentences before it.',
+                  '📄 Đọc lại chỗ có số 「${_circ[mark - 1]}」 trên tờ đề và các câu ngay phía trước.'),
+              style: const TextStyle(fontSize: 16, height: 1.6),
+            ),
+          )
+        else if (p >= 0)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (p > 0)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _para(_story.paragraphs[p - 1], _fs),
+                ),
+              _para(_story.paragraphs[p], _fs, focus: mark),
+            ]),
+          ),
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: ready ? 1.0 : max(0.0, min(1.0, 1 - remain / total)),
+            minHeight: 8,
+            backgroundColor: Colors.grey.shade300,
+            color: ready ? const Color(0xFF43A047) : const Color(0xFFFFB300),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: ready ? () => setState(() => _reread.remove(i)) : null,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF43A047),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            ),
+            child: Text(
+              ready
+                  ? _t(lang, '👍 よんだよ！ えらびなおす', '👍 I read it! Choose again', '👍 Đọc xong rồi! Chọn lại')
+                  : _t(lang, '📖 ゆっくり よんでいます…', '📖 Reading slowly…', '📖 Đang đọc chậm…'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ),
       ]),
     );
   }

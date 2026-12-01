@@ -65,7 +65,7 @@ class Cheer {
                   duration: const Duration(milliseconds: 350),
                   curve: Curves.easeOutBack,
                   builder: (_, v, child) => Opacity(
-                    opacity: v.clamp(0.0, 1.0),
+                    opacity: v.clamp(0.0, 1.0).toDouble(),
                     child: Transform.translate(offset: Offset(0, (1 - v) * -20), child: child),
                   ),
                   child: Material(
