@@ -8,6 +8,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/view_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import '../widgets/box_painters.dart';
 import 'reward_screen.dart';
 
@@ -149,6 +150,10 @@ class _BlocksGameScreenState extends State<BlocksGameScreen> {
     showDialog(
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'blocks');
+          return;
+        }
         String key = '';
         for (var i = 0; i < widget.lesson.items.length && key.isEmpty; i++) {
           if (_isPlace(i)) {
@@ -175,7 +180,7 @@ class _BlocksGameScreenState extends State<BlocksGameScreen> {
           _snack(lang == 'ja' ? 'ぜんぶ あっているよ！' : (lang == 'en' ? 'All correct!' : 'Đúng hết rồi!'));
           return;
         }
-        final ok = await rs.spendStars(opt.cost);
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         final parts = key.split(':');
         final i = int.parse(parts[0]);

@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../widgets/elapsed_timer.dart';
 import 'challenge.dart';
 import 'cheer.dart';
+import 'hint_tips.dart';
 
 class RewardService extends ChangeNotifier {
   int _totalStars = 0;
@@ -29,6 +30,15 @@ class RewardService extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ⭐を へらす。もっている かずより おおくは へらさない。へらした かずを かえす。
+  Future<int> penalize(int amount) async {
+    final d = amount > _totalStars ? _totalStars : amount;
+    _totalStars -= d;
+    await _save();
+    notifyListeners();
+    return d;
+  }
+
   Future<bool> spendStars(int amount) async {
     if (_totalStars < amount) return false;
     _totalStars -= amount;
@@ -43,6 +53,10 @@ class RewardService extends ChangeNotifier {
   //  ・1かいで せいかい したら ボーナス +1 (さきには おしえない)
   static int calcStars(int tries) {
     Cheer.cancel();
+    if (HintLadder.revealedAnswer) {
+      Challenge.I.setPending(HintLadder.penaltyCharged ? 'gaveup' : 'revealed', 0, TimeRecord.elapsedSeconds, 0);
+      return 0; // こたえを そのまま 見た ときは ごほうび なし
+    }
     final d = TimeRecord.currentDifficulty;
     var badge = d >= 3 ? 'hard' : '';
     var bonus = 0;

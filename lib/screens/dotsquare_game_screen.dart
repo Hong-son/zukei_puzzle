@@ -10,6 +10,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/dotsquare_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import 'reward_screen.dart';
 
 class DotSquareGameScreen extends StatefulWidget {
@@ -184,7 +185,11 @@ class _DotSquareGameScreenState extends State<DotSquareGameScreen> {
     showDialog(
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
-        final ok = await rs.spendStars(opt.cost);
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'dotsquare');
+          return;
+        }
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         final l = widget.lesson;
         for (int i = 0; i < l.areas.length; i++) {

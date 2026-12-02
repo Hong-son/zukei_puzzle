@@ -30,7 +30,7 @@ class _RewardScreenState extends State<RewardScreen> {
     _ch = Challenge.I.takePending();
     _time = TimeRecord.finish();
     // 2かい まちがえても あきらめずに とけたら「ねばりスタンプ」
-    if (widget.tries >= 3) {
+    if (widget.tries >= 3 && _ch.badge != 'revealed' && _ch.badge != 'gaveup') {
       WidgetsBinding.instance.addPostFrameCallback((_) => _grantStamp());
     }
   }
@@ -54,7 +54,13 @@ class _RewardScreenState extends State<RewardScreen> {
   int get starsEarned => widget.starsEarned;
 
   Map<String, dynamic> get rewardData {
-    if (_ch.badge == 'comeback') {
+    if (_ch.badge == 'gaveup') {
+      return {'stamp': '📕', 'title': 'こたえを みて しまったね', 'sub': 'ためす まえに みたので ⭐が へったよ。\nこの レッスンは まだ「できた」に ならないよ。\nもういちど ちょうせん しよう！',
+          'color': const Color(0xFF8D6E63)};
+    } else if (_ch.badge == 'revealed') {
+      return {'stamp': '📘', 'title': 'さいごまで やりとげたね！', 'sub': 'こたえを みたので ほしは ないよ。\nこの レッスンは まだ「できた」に ならないよ。\nもういちど ちょうせん しよう！',
+          'color': const Color(0xFF607D8B)};
+    } else if (_ch.badge == 'comeback') {
       return {'stamp': '🏆', 'title': 'さいちょうせん せいこう！', 'sub': 'ねかせて おいた もんだいを とけたよ！',
           'color': const Color(0xFF7E57C2)};
     } else if (_ch.badge == 'hard') {
@@ -93,6 +99,7 @@ class _RewardScreenState extends State<RewardScreen> {
                       curve: Curves.elasticOut),
               const SizedBox(height: 16),
               Text(r['title'] as String,
+                      textAlign: TextAlign.center,
                       style: const TextStyle(
                           fontSize: 34,
                           fontWeight: FontWeight.bold,
@@ -101,10 +108,12 @@ class _RewardScreenState extends State<RewardScreen> {
                   .fadeIn(delay: 400.ms),
               const SizedBox(height: 6),
               Text(r['sub'] as String,
+                      textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 17, color: Colors.white70))
                   .animate()
                   .fadeIn(delay: 600.ms),
               const SizedBox(height: 14),
+              if (starsEarned > 0)
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(
@@ -115,6 +124,7 @@ class _RewardScreenState extends State<RewardScreen> {
                 ),
               ),
               const SizedBox(height: 6),
+              if (starsEarned > 0)
               Text('+$starsEarned ⭐ もらったよ！',
                       style: const TextStyle(
                           fontSize: 18,

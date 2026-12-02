@@ -29,9 +29,9 @@ class ParkedCard extends StatelessWidget {
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-              _t(lang, '🌙 ねかせて いる もんだい (${ch.count})  とけたら ⭐ボーナス +${Challenge.comebackBonus}！',
-                  '🌙 Sleeping problems (${ch.count})  Solve them for ⭐ bonus +${Challenge.comebackBonus}!',
-                  '🌙 Bài đang ngủ (${ch.count})  Giải được nhận thêm ⭐ +${Challenge.comebackBonus}!'),
+              _t(lang, '🌙 まだ とけて いない もんだい (${ch.count})\nさいごまで とけたら ⭐ボーナス +${Challenge.comebackBonus}！ とけるまで ここに のこるよ',
+                  '🌙 Unfinished problems (${ch.count})\nSolve them for ⭐ bonus +${Challenge.comebackBonus}! They stay here until solved',
+                  '🌙 Bài chưa giải xong (${ch.count})\nGiải xong được thêm ⭐ +${Challenge.comebackBonus}! Bài sẽ ở đây cho đến khi giải xong'),
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF4527A0)),
             ),
             const SizedBox(height: 8),
@@ -40,8 +40,6 @@ class ParkedCard extends StatelessWidget {
                 InputChip(
                   backgroundColor: Colors.white,
                   label: Text(e.value[lang] ?? e.value['ja'] ?? e.key, style: const TextStyle(fontSize: 14)),
-                  deleteIcon: const Icon(Icons.close, size: 16),
-                  onDeleted: () => ch.unpark(e.key),
                   onPressed: () {
                     final b = ch.builderOf(e.key);
                     if (b != null) {
@@ -55,6 +53,14 @@ class ParkedCard extends StatelessWidget {
                   },
                 ),
             ]),
+            if (ch.count > list.length)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  _t(lang, 'ほか ${ch.count - list.length}こ', '+${ch.count - list.length} more', 'và ${ch.count - list.length} bài nữa'),
+                  style: const TextStyle(fontSize: 13, color: Color(0xFF4527A0)),
+                ),
+              ),
           ]),
         ),
       ),

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import '../widgets/elapsed_timer.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import '../widgets/logic_painters.dart';
 import '../models/logic_lesson.dart';
 import '../services/logic_engine.dart';
@@ -183,7 +184,11 @@ class _LogicGameScreenState extends State<LogicGameScreen> {
     final lang = context.read<LocaleService>().lang;
     showDialog(
       context: context,
-      builder: (_) => HintDialog(onSelect: (opt) async {
+      builder: (_) => HintDialog(full: true, onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'logic');
+          return;
+        }
         var qi = -1;
         for (var i = 0; i < _qs.length; i++) {
           if (!_isAnswered(i) || !_isCorrect(i)) {
@@ -195,7 +200,7 @@ class _LogicGameScreenState extends State<LogicGameScreen> {
           _snack(_t(lang, 'ぜんぶ あっているよ！', 'All correct!', 'Đúng hết rồi!'));
           return;
         }
-        final ok = await rs.spendStars(opt.cost);
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         _fillAnswer(qi);
         if (!mounted) return;

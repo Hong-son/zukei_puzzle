@@ -11,6 +11,7 @@ import '../services/progress_service.dart';
 import '../services/dice3d_engine.dart';
 import '../widgets/dice3d_painter.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import 'reward_screen.dart';
 
 class PickGameScreen extends StatefulWidget {
@@ -93,7 +94,11 @@ class _PickGameScreenState extends State<PickGameScreen> {
     showDialog(
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
-        final ok = await rs.spendStars(opt.cost);
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'pick');
+          return;
+        }
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok) return;
         final l = widget.lesson;
         final cands = <int>[

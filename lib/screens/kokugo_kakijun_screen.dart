@@ -8,6 +8,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import '../widgets/stroke_canvas.dart';
 import 'reward_screen.dart';
 
@@ -87,7 +88,11 @@ class _KokugoKakijunScreenState extends State<KokugoKakijunScreen> {
     final lang = context.read<LocaleService>().lang;
     showDialog(
       context: context,
-      builder: (_) => HintDialog(onSelect: (opt) async {
+      builder: (_) => HintDialog(full: true, onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'kakijun');
+          return;
+        }
         var target = -1;
         for (var i = 0; i < _items.length; i++) {
           if (_ans[i] != (_items[i].extra['i'] as num).toInt()) {
@@ -99,7 +104,7 @@ class _KokugoKakijunScreenState extends State<KokugoKakijunScreen> {
           _snack(lang == 'ja' ? 'もう ヒントが ないよ' : (lang == 'en' ? 'No more hints' : 'Hết gợi ý rồi'));
           return;
         }
-        final ok = await rs.spendStars(opt.cost);
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         final it = _items[target];
         showDialog(

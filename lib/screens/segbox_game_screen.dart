@@ -10,6 +10,7 @@ import '../services/progress_service.dart';
 import '../services/segbox_engine.dart';
 import '../services/view_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import '../widgets/segbox_painter.dart';
 import 'reward_screen.dart';
 
@@ -154,6 +155,10 @@ class _SegBoxGameScreenState extends State<SegBoxGameScreen> {
     showDialog(
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'segbox');
+          return;
+        }
         // tim cho sai dau tien
         String? target;
         for (var i = 0; i < _items.length && target == null; i++) {
@@ -187,7 +192,7 @@ class _SegBoxGameScreenState extends State<SegBoxGameScreen> {
           _snack(lang == 'ja' ? 'ぜんぶ あっているよ！' : (lang == 'en' ? 'All correct!' : 'Đúng hết rồi!'));
           return;
         }
-        final ok = await rs.spendStars(opt.cost);
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         final p = target.split('-');
         final i = int.parse(p[1]);

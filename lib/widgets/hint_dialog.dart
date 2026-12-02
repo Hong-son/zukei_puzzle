@@ -3,16 +3,65 @@ import 'package:provider/provider.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
 import '../services/tts_service.dart';
+import '../services/hint_tips.dart';
 
 class HintOption {
   final int cost;
   final String labelJa;
-  const HintOption({required this.cost, required this.labelJa});
+  // false = かんがえかた ヒント (こたえは みせない)。true = ひとつ みせる (⭐1)
+  final bool reveal;
+  // true = こたえを ぜんぶ みせる (ごほうび なし)。false = いちぶ だけ (⭐を へらす だけ)
+  final bool full;
+  const HintOption({required this.cost, required this.labelJa, this.reveal = true, this.full = false});
 }
 
 const hintOptions = [
-  HintOption(cost: 1, labelJa: 'ブロックを 1つ みせる'),
+  HintOption(cost: 1, labelJa: 'いちぶ みる'),
 ];
+
+// 「こたえを 見る」の まえの かくにん。ためして いるか どうかで ちがう はなし。
+Future<bool?> confirmReveal(BuildContext context, String lang) {
+  String t(String ja, String en, String vi) => lang == 'ja' ? ja : (lang == 'en' ? en : vi);
+  final tried = HintLadder.tried;
+  return showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Row(children: [
+        const Text('🐻', style: TextStyle(fontSize: 34)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(t('ちょっと まって！', 'Wait a moment!', 'Khoan đã!'),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        ),
+      ]),
+      content: Text(
+        tried
+            ? t(
+                'こたえを みると、この レッスンの ごほうび（⭐）は もらえなく なるよ。\nここまで がんばったから ⭐は へらないよ。',
+                'If you see the answer, you will not get the ⭐ reward for this lesson.\nYou worked hard, so no ⭐ is lost.',
+                'Nếu xem đáp án, con sẽ không nhận được ⭐ thưởng của bài này.\nVì con đã cố gắng nên không bị trừ ⭐.')
+            : t(
+                'まだ じっくり ためして いないよ。\nいま こたえを みると ⭐が ${HintLadder.giveUpPenalty} へって、ごほうびも なくなるよ。\nもうすこし じぶんで かんがえて みない？',
+                'You have not tried carefully yet.\nIf you see the answer now, you lose ${HintLadder.giveUpPenalty} ⭐ and get no reward.\nWhy not think a little more on your own?',
+                'Con chưa thử kỹ mà.\nNếu xem đáp án bây giờ sẽ bị trừ ${HintLadder.giveUpPenalty} ⭐ và không có thưởng.\nCon thử tự nghĩ thêm chút nhé?'),
+        style: const TextStyle(fontSize: 16, height: 1.6),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(t('こたえを 見る', 'See the answer', 'Xem đáp án'), style: const TextStyle(color: Colors.black54)),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF43A047), foregroundColor: Colors.white),
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(t('💪 もうすこし がんばる', '💪 Keep trying', '💪 Cố thêm chút nữa'),
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+        ),
+      ],
+    ),
+  );
+}
 
 // ヒントの タイトル (くまの アイコンつき)
 class HintTitle extends StatelessWidget {
@@ -32,7 +81,9 @@ class HintTitle extends StatelessWidget {
 
 class HintDialog extends StatelessWidget {
   final Function(HintOption) onSelect;
-  const HintDialog({super.key, required this.onSelect});
+  // true: ②は「こたえを ぜんぶ 見る」(ごほうび なし)。false: ②は「いちぶ 見る」(⭐-1)
+  final bool full;
+  const HintDialog({super.key, required this.onSelect, this.full = false});
 
   @override
   Widget build(BuildContext context) {
@@ -57,40 +108,107 @@ class HintDialog extends StatelessWidget {
           ]),
           const SizedBox(height: 8),
           Text(
-              t('⭐が すこし へるけど だいじょうぶ！\nヒントで かんがえる ちからが つくよ 💡',
-                  'It costs a little ⭐, but that\'s OK!\nHints make your thinking stronger 💡',
-                  'Tốn một ít ⭐ nhưng không sao!\nGợi ý giúp con suy nghĩ giỏi hơn 💡'),
+              t('まずは「かんがえかた」から！\nヒントで かんがえる ちからが つくよ 💡',
+                  'Start with 「How to think」!\nHints make your thinking stronger 💡',
+                  'Bắt đầu với 「Gợi ý cách nghĩ」!\nGợi ý giúp con suy nghĩ giỏi hơn 💡'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 14, height: 1.5, color: Color(0xFF2E7D32))),
           const SizedBox(height: 12),
-          ...hintOptions.map((opt) {
-            final ok = stars >= opt.cost;
+          // ① かんがえかた ヒント (むりょう・こたえは みせない)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  onSelect(const HintOption(cost: 0, labelJa: 'かんがえかた', reveal: false));
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF4CAF50),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Text(t('💡 かんがえかた ヒント', '💡 How to think', '💡 Gợi ý cách nghĩ'),
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                  Text(t('むりょう', 'Free', 'Miễn phí'),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                ]),
+              ),
+            ),
+          ),
+          // ② くわしく みる (⭐)。じぶんで 2かい ためしてから
+          ...hintOptions.map((o0) {
+            final opt = full ? const HintOption(cost: 0, labelJa: 'こたえ', full: true) : o0;
+            final can = full ? true : (HintLadder.tipSeen && stars >= opt.cost);
+            String? why;
+            if (full) {
+              if (!HintLadder.tried) {
+                why = t('まだ じっくり ためして いないと ⭐が ${HintLadder.giveUpPenalty} へるよ！ まず じぶんで やってみよう',
+                    'If you have not tried carefully yet, you lose ${HintLadder.giveUpPenalty} ⭐! Try on your own first',
+                    'Nếu chưa thử kỹ mà xem đáp án sẽ bị trừ ${HintLadder.giveUpPenalty} ⭐! Hãy tự thử trước nhé');
+              } else {
+                why = t('がんばった きみは ⭐は へらないよ（ごほうびは なし）',
+                    'You worked hard, so no ⭐ is lost (just no reward)',
+                    'Con đã cố gắng nên không bị trừ ⭐ (chỉ không có thưởng)');
+              }
+            } else if (!HintLadder.tipSeen) {
+              why = t('まず「かんがえかた ヒント」を 見てね', 'Look at 「How to think」 first', 'Hãy xem 「Gợi ý cách nghĩ」 trước nhé');
+            } else if (stars < opt.cost) {
+              why = t('ほしが たりないよ', 'Not enough stars', 'Không đủ sao');
+            }
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: ok
-                      ? () {
-                          Navigator.pop(context);
-                          onSelect(opt);
-                        }
-                      : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF4CAF50),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  ),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    Text('💡 ヒントを もらう', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                    Row(children: [
-                      const Icon(Icons.star, size: 18, color: Colors.amber),
-                      Text('-${opt.cost}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              child: Column(children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: can
+                        ? () async {
+                            if (full) {
+                              final sure = await confirmReveal(context, lang);
+                              if (sure != true || !context.mounted) return;
+                            }
+                            Navigator.pop(context);
+                            onSelect(opt);
+                          }
+                        : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFFB8C00),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                      Text(
+                          full
+                              ? t('🍓 こたえを 見る', '🍓 See the answer', '🍓 Xem đáp án')
+                              : t('🍓 もっと くわしく 見る', '🍓 Show me more', '🍓 Xem chi tiết hơn'),
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                      if (full)
+                        Text(
+                            HintLadder.tried
+                                ? t('ごほうび なし', 'No reward', 'Không có thưởng')
+                                : '⭐-${HintLadder.giveUpPenalty}',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14))
+                      else
+                        Row(children: [
+                          const Icon(Icons.star, size: 18, color: Colors.amber),
+                          Text('-${opt.cost}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        ]),
                     ]),
-                  ]),
+                  ),
                 ),
-              ),
+                if (why != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(why,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFFE65100), height: 1.4)),
+                  ),
+              ]),
             );
           }),
           TextButton(
@@ -111,7 +229,8 @@ class KidHintDialog extends StatefulWidget {
   final String lang;
   final String text;
   final Widget? extra;
-  const KidHintDialog({super.key, required this.lang, required this.text, this.extra});
+  final Widget? pinned; // スクロールの そとに おく ウィジェット (ノートなど)
+  const KidHintDialog({super.key, required this.lang, required this.text, this.extra, this.pinned});
 
   @override
   State<KidHintDialog> createState() => _KidHintDialogState();
@@ -121,6 +240,7 @@ class _KidHintDialogState extends State<KidHintDialog> {
   String get lang => widget.lang;
   String get text => widget.text;
   Widget? get extra => widget.extra;
+  Widget? get pinned => widget.pinned;
 
   @override
   void initState() {
@@ -278,6 +398,7 @@ class _KidHintDialogState extends State<KidHintDialog> {
                 ]),
               ),
             ),
+            if (pinned != null) Padding(padding: const EdgeInsets.only(top: 6), child: pinned!),
             const SizedBox(height: 6),
             SizedBox(
               width: double.infinity,

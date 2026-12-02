@@ -8,6 +8,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/view_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import '../widgets/shape_painters.dart';
 import 'reward_screen.dart';
 
@@ -91,7 +92,11 @@ class _ShadowGameScreenState extends State<ShadowGameScreen> {
     final lang = context.read<LocaleService>().lang;
     showDialog(
       context: context,
-      builder: (_) => HintDialog(onSelect: (opt) async {
+      builder: (_) => HintDialog(full: true, onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'shadow');
+          return;
+        }
         int t = -1;
         for (var i = 0; i < _ans.length; i++) {
           if (_ans[i] != _truth(i)) {
@@ -103,7 +108,7 @@ class _ShadowGameScreenState extends State<ShadowGameScreen> {
           _snack(lang == 'ja' ? 'ぜんぶ あっているよ！' : (lang == 'en' ? 'All correct!' : 'Đúng hết rồi!'));
           return;
         }
-        final ok = await rs.spendStars(opt.cost);
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         setState(() {
           _ans[t] = _truth(t);

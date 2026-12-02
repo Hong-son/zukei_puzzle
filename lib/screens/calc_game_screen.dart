@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../widgets/elapsed_timer.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
+import '../widgets/scratch_pad.dart';
 import '../models/calc_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
@@ -101,31 +103,146 @@ class _CalcGameScreenState extends State<CalcGameScreen> {
             : 'Có chỗ chưa đúng. Hãy tính lại nhé');
   }
 
-  // Goi y: dien dung san cau sai dau tien va khoa lai
+  // ---------- ヒント ----------
+  // ① ノート (むりょう): どう かんがえるかを おしえる。こたえは みせない。
+  // ② こたえを みる: ごほうびが なくなる。
+  String _plain(String s) => s.replaceAll(RegExp(r'《[^》]*》'), '');
+
   void _onHint() {
-    final rs = context.read<RewardService>();
     final lang = context.read<LocaleService>().lang;
     showDialog(
       context: context,
-      builder: (_) => HintDialog(onSelect: (opt) async {
-        var target = -1;
-        for (var i = 0; i < _items.length; i++) {
-          if (_ans[i] != _items[i].answer) {
-            target = i;
-            break;
+      builder: (_) => HintDialog(
+        full: true,
+        onSelect: (opt) async {
+          final i = await _pickItem(lang, opt.reveal);
+          if (i == null || !mounted) return;
+          if (!opt.reveal) {
+            HintLadder.tipSeen = true;
+            _showNote(i, lang);
+            return;
           }
-        }
-        if (target < 0) {
-          _snack(lang == 'ja' ? 'ぜんぶ あっているよ！' : (lang == 'en' ? 'All correct!' : 'Đúng hết rồi!'));
-          return;
-        }
-        final ok = await rs.spendStars(opt.cost);
-        if (!ok || !mounted) return;
-        setState(() {
-          _ans[target] = _items[target].answer;
-          _locked.add(target);
-        });
-      }),
+          final rs = context.read<RewardService>();
+          final before = HintLadder.penaltyCharged;
+          final okc = await HintLadder.commit(rs, opt);
+          if (!okc || !mounted) return;
+          final lost = HintLadder.lastLost;
+          final justCharged = HintLadder.penaltyCharged && !before;
+          setState(() {
+            _ans[i] = _items[i].answer;
+            _locked.add(i);
+          });
+          _snack(HintLadder.penaltyCharged && !justCharged
+              ? (lang == 'ja' ? 'こたえを みたので、この レッスンの ごほうびは ないよ。' : (lang == 'en' ? 'No reward for this lesson.' : 'Bài này không có thưởng.'))
+              : justCharged
+              ? (lang == 'ja'
+                  ? 'ためす まえに こたえを みたので ⭐が $lost へったよ。この レッスンの ごほうびも ないよ。つぎは まず じぶんで やってみよう！'
+                  : (lang == 'en'
+                      ? 'You saw the answer before trying, so you lost $lost ⭐ and get no reward. Try on your own first next time!'
+                      : 'Con xem đáp án trước khi thử nên bị trừ $lost ⭐ và không có thưởng. Lần sau hãy tự thử trước nhé!'))
+              : (lang == 'ja'
+                  ? 'こたえを みたので、この レッスンの ごほうびは ないよ。でも がんばったね。つぎは じぶんで ちょうせん しよう！'
+                  : (lang == 'en'
+                      ? 'You saw the answer, so there is no reward for this lesson, but you worked hard. Next time, try on your own!'
+                      : 'Con đã xem đáp án nên bài này không có thưởng, nhưng con đã cố gắng. Lần sau hãy tự thử nhé!')));
+        },
+      ),
+    );
+  }
+
+  Future<int?> _pickItem(String lang, bool reveal) {
+    String t(String ja, String en, String vi) => lang == 'ja' ? ja : (lang == 'en' ? en : vi);
+    return showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(
+          reveal
+              ? t('どの もんだいの こたえを みる？', 'Which answer do you want to see?', 'Con muốn xem đáp án câu nào?')
+              : t('どの もんだいの ノートを ひらく？', 'Which question do you want a notepad for?', 'Con muốn mở bảng nháp cho câu nào?'),
+          style: const TextStyle(fontSize: 18),
+        ),
+        children: [
+          for (var i = 0; i < _items.length; i++)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, i),
+              child: Text('(${i + 1})  ${_plain(_items[i].text)}',
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ノート (ひっさんの わく + ゆびで かける ばしょ)
+  void _showNote(int i, String lang) {
+    final raw = _plain(_items[i].text);
+    final text = raw.replaceAll(' ', '');
+    String t(String ja, String en, String vi) => lang == 'ja' ? ja : (lang == 'en' ? en : vi);
+    String body;
+    Widget? grid;
+    final simple = RegExp(r'^(\d+)([+＋−\-])(\d+)=□$').firstMatch(text);
+    final unk2 = RegExp(r'^(\d+)([+＋−\-])□=(\d+)$').firstMatch(text);
+    final unk1 = RegExp(r'^□([+＋−\-])(\d+)=(\d+)$').firstMatch(text);
+    final chain = RegExp(r'^\d+([+＋−\-]\d+){2,}=□$').hasMatch(text);
+    bool isPlus(String s) => s == '+' || s == '＋';
+    if (simple != null) {
+      final a = int.parse(simple.group(1)!), b = int.parse(simple.group(3)!);
+      final plus = isPlus(simple.group(2)!);
+      grid = HissanGrid(a: a, op: plus ? '＋' : '−', b: b);
+      body = plus
+          ? t(
+              '「$a ＋ $b」を ひっさんで けいさん しよう。\nいちのくらいから じゅんばんに たしてね。\n10を こえたら、となりの くらいに「1」を くりあげよう。\nノートで けいさんして、できた こたえを □に いれよう！',
+              'Calculate 「$a + $b」 in column form.\nAdd from the ones place.\nIf you pass 10, carry 「1」 to the next place.\nWork it out on the notepad, then write the answer in the □!',
+              'Hãy tính 「$a + $b」 theo cột dọc.\nCộng từ hàng đơn vị trước.\nNếu vượt quá 10 thì nhớ 「1」 sang hàng bên cạnh.\nTính nháp rồi điền kết quả vào □!')
+          : t(
+              '「$a − $b」を ひっさんで けいさん しよう。\nいちのくらいから じゅんばんに ひいてね。\nひけない ときは、となりの くらいから 10を かりよう（くりさがり）。\nノートで けいさんして、できた こたえを □に いれよう！',
+              'Calculate 「$a − $b」 in column form.\nSubtract from the ones place.\nIf you cannot subtract, borrow 10 from the next place.\nWork it out on the notepad, then write the answer in the □!',
+              'Hãy tính 「$a − $b」 theo cột dọc.\nTrừ từ hàng đơn vị trước.\nNếu không trừ được thì mượn 10 từ hàng bên cạnh.\nTính nháp rồi điền kết quả vào □!');
+    } else if (unk2 != null) {
+      final a = unk2.group(1)!, c = unk2.group(3)!;
+      final plus = isPlus(unk2.group(2)!);
+      final formula = plus ? '$c − $a' : '$a − $c';
+      body = t(
+          '「□」を もとめる もんだいだよ。\n${plus ? '「$a に □を たすと $c」' : '「$a から □を ひくと $c」'}だから、□は「$formula」で わかるよ。\nノートで「$formula」を けいさんして みよう！',
+          'You need to find the 「□」.\n${plus ? '"$a plus □ is $c"' : '"$a minus □ is $c"'}, so □ comes from 「$formula」.\nCalculate 「$formula」 on the notepad!',
+          'Đây là bài tìm 「□」.\n${plus ? '"$a cộng □ bằng $c"' : '"$a trừ □ bằng $c"'}, nên □ tính bằng 「$formula」.\nHãy tính nháp 「$formula」!');
+    } else if (unk1 != null) {
+      final b = unk1.group(2)!, c = unk1.group(3)!;
+      final plus = isPlus(unk1.group(1)!);
+      final formula = plus ? '$c − $b' : '$c + $b';
+      body = t(
+          '「□」を もとめる もんだいだよ。\n${plus ? '「□に $b を たすと $c」' : '「□から $b を ひくと $c」'}だから、□は「$formula」で わかるよ。\nノートで「$formula」を けいさんして みよう！',
+          'You need to find the 「□」.\n${plus ? '"□ plus $b is $c"' : '"□ minus $b is $c"'}, so □ comes from 「$formula」.\nCalculate 「$formula」 on the notepad!',
+          'Đây là bài tìm 「□」.\n${plus ? '"□ cộng $b bằng $c"' : '"□ trừ $b bằng $c"'}, nên □ tính bằng 「$formula」.\nHãy tính nháp 「$formula」!');
+    } else if (chain) {
+      body = t(
+          'ひだりから じゅんばんに、2つずつ けいさん しよう。\nとちゅうの こたえを ノートに メモして おこう。\nさいごの こたえを □に いれよう！',
+          'Calculate from the left, two numbers at a time.\nWrite each middle result on the notepad.\nPut the final answer in the □!',
+          'Tính từ trái sang phải, mỗi lần hai số.\nGhi kết quả trung gian vào bảng nháp.\nĐiền kết quả cuối cùng vào □!');
+    } else {
+      body = t(
+          'ぶんしょうを ゆっくり よもう。\nかずが ふえるのか、へるのか かんがえよう。\nノートに ずや しきを かいて みよう。\nしきが できたら、□に あてはまる かずを さがそう！',
+          'Read the problem slowly.\nDoes the number go up or down?\nDraw a picture or write an equation on the notepad.\nThen find the number for the □!',
+          'Hãy đọc đề thật chậm.\nSố lượng tăng lên hay giảm đi?\nVẽ hình hoặc viết phép tính vào bảng nháp.\nSau đó tìm số điền vào □!');
+    }
+    final Widget? gridW = grid;
+    showDialog(
+      context: context,
+      builder: (_) => KidHintDialog(
+        lang: lang,
+        text: body,
+        extra: Column(children: [
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0xFFE3F2FD), borderRadius: BorderRadius.circular(10)),
+            child: Text('(${i + 1})  $raw', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, height: 1.5)),
+          ),
+          if (gridW != null) gridW,
+        ]),
+        pinned: ScratchPad(lang: lang),
+      ),
     );
   }
 

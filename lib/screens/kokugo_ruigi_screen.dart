@@ -8,6 +8,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import '../widgets/word_comic.dart';
 import '../services/word_help.dart';
 import 'reward_screen.dart';
@@ -146,6 +147,10 @@ class _KokugoRuigiScreenState extends State<KokugoRuigiScreen> {
     showDialog(
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'ruigi');
+          return;
+        }
         final done = <int>{};
         for (var r = 0; r < _cells.length; r++) {
           final m = _matchPair(r);
@@ -162,7 +167,7 @@ class _KokugoRuigiScreenState extends State<KokugoRuigiScreen> {
           _snack(lang == 'ja' ? 'ぜんぶ あっているよ！' : (lang == 'en' ? 'All correct!' : 'Đúng hết rồi!'));
           return;
         }
-        final ok = await rs.spendStars(opt.cost);
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         final p = _pair(target);
         setState(() {

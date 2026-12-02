@@ -8,6 +8,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/view_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import '../widgets/box_painters.dart';
 import 'reward_screen.dart';
 
@@ -105,6 +106,10 @@ class _BoxGameScreenState extends State<BoxGameScreen> {
     showDialog(
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'box');
+          return;
+        }
         int ti = -1, tv = -1, tc = -1;
         for (var i = 0; i < _ans.length && ti < 0; i++) {
           for (var v = 0; v < _ans[i].length && ti < 0; v++) {
@@ -123,7 +128,7 @@ class _BoxGameScreenState extends State<BoxGameScreen> {
           _snack(lang == 'ja' ? 'ぜんぶ あっているよ！' : (lang == 'en' ? 'All correct!' : 'Đúng hết rồi!'));
           return;
         }
-        final ok = await rs.spendStars(opt.cost);
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         setState(() {
           _ans[ti][tv][tc] = _truth(ti, tv)[tc];

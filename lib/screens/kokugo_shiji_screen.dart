@@ -8,6 +8,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import '../widgets/word_comic.dart';
 import '../services/word_help.dart';
 import 'reward_screen.dart';
@@ -88,6 +89,10 @@ class _KokugoShijiScreenState extends State<KokugoShijiScreen> {
     showDialog(
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'shiji');
+          return;
+        }
         var target = -1;
         for (var i = 0; i < _items.length; i++) {
           if (_sel[i] < 0 || _opts(i)[_sel[i]] != _answer(i)) {
@@ -99,7 +104,7 @@ class _KokugoShijiScreenState extends State<KokugoShijiScreen> {
           _snack(lang == 'ja' ? 'ぜんぶ あっているよ！' : (lang == 'en' ? 'All correct!' : 'Đúng hết rồi!'));
           return;
         }
-        final ok = await rs.spendStars(opt.cost);
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         final o = _opts(target);
         final wrongs = [for (var k = 0; k < o.length; k++) if (o[k] != _answer(target) && !_gone[target].contains(k)) k];

@@ -8,6 +8,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import 'reward_screen.dart';
 
 // ぶんを つくろう: cham cac tu de xep thanh cau co nghia, cuoi cau cham 「。」.
@@ -98,6 +99,10 @@ class _KokugoNarabeScreenState extends State<KokugoNarabeScreen> {
     showDialog(
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'narabe');
+          return;
+        }
         var target = -1;
         for (var i = 0; i < _items.length; i++) {
           if (!_isCorrect(i)) {
@@ -109,7 +114,7 @@ class _KokugoNarabeScreenState extends State<KokugoNarabeScreen> {
           _snack(lang == 'ja' ? 'ぜんぶ あっているよ！' : (lang == 'en' ? 'All correct!' : 'Đúng hết rồi!'));
           return;
         }
-        final ok = await rs.spendStars(opt.cost);
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         final tiles = _tiles(target);
         final order = _order(target);

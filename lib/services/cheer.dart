@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'locale_service.dart';
+import 'hint_tips.dart';
 
 // まちがえた とき に でる「おうえん ふきだし」。
 // じかんは ださない。「なんども ちょうせんして いる こと」を ほめる。
@@ -43,7 +44,9 @@ class Cheer {
 
   // まちがえた とき。tries は これまでの こたえた かず。
   static void onWrong(BuildContext context, int tries) {
+    HintLadder.onSubmit(tries);
     cancel();
+    if (HintLadder.revealedAnswer) return; // こたえを 見た あとは おうえん しない
     final lang = context.read<LocaleService>().lang;
     final msg = pick(lang, tries);
     final overlay = Overlay.maybeOf(context, rootOverlay: true);

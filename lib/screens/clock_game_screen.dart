@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../widgets/elapsed_timer.dart';
 import '../widgets/clock_face.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import '../models/clock_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
@@ -124,7 +125,11 @@ class _ClockGameScreenState extends State<ClockGameScreen> {
     final lang = context.read<LocaleService>().lang;
     showDialog(
       context: context,
-      builder: (_) => HintDialog(onSelect: (opt) async {
+      builder: (_) => HintDialog(full: true, onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'clock');
+          return;
+        }
         var target = -1;
         for (var i = 0; i < _qs.length; i++) {
           if (!_ok(i)) {
@@ -136,7 +141,7 @@ class _ClockGameScreenState extends State<ClockGameScreen> {
           _snack(lang == 'ja' ? 'ぜんぶ あっているよ！' : (lang == 'en' ? 'All correct!' : 'Đúng hết rồi!'));
           return;
         }
-        final ok = await rs.spendStars(opt.cost);
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         setState(() => _m[target] = ClockEngine.minuteAngle(_qs[target].minute));
         showDialog(

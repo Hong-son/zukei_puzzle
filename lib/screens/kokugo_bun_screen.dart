@@ -9,6 +9,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import '../widgets/word_comic.dart';
 import '../services/word_help.dart';
 import 'reward_screen.dart';
@@ -64,7 +65,11 @@ class _KokugoBunScreenState extends State<KokugoBunScreen> {
     showDialog(
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
-        final ok = await rs.spendStars(opt.cost);
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'bun');
+          return;
+        }
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         showDialog(
           context: context,

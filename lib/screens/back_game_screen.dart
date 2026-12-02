@@ -9,6 +9,7 @@ import '../services/locale_service.dart';
 import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import 'reward_screen.dart';
 
 class _DieFront extends CustomPainter {
@@ -107,8 +108,12 @@ class _BackGameScreenState extends State<BackGameScreen> {
     final lang = context.read<LocaleService>().lang;
     showDialog(
       context: context,
-      builder: (_) => HintDialog(onSelect: (opt) async {
-        final ok = await rs.spendStars(opt.cost);
+      builder: (_) => HintDialog(full: true, onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'back');
+          return;
+        }
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok) return;
         final f = widget.lesson.fronts;
         if (_hintCount >= f.length) _hintCount = 0;

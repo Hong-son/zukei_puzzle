@@ -10,6 +10,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../widgets/elapsed_timer.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import '../widgets/ruby_text.dart';
 import 'reward_screen.dart';
 
@@ -299,7 +300,11 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
     final lang = context.read<LocaleService>().lang;
     showDialog(
       context: context,
-      builder: (_) => HintDialog(onSelect: (opt) async {
+      builder: (_) => HintDialog(full: true, onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'dokkai');
+          return;
+        }
         var qi = -1;
         for (var i = 0; i < _items.length; i++) {
           if (!_isAnswered(i) || !_isCorrect(i)) {
@@ -311,7 +316,7 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
           _snack(_t(lang, 'ぜんぶ あっているよ！', 'All correct!', 'Đúng hết rồi!'));
           return;
         }
-        final ok = await rs.spendStars(opt.cost);
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         final e = _items[qi].extra;
         setState(() {
@@ -596,7 +601,7 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
       return;
     }
     final rs = context.read<RewardService>();
-    final ok = await rs.spendStars(1);
+    final ok = await HintLadder.commit(rs, hintOptions.first);
     if (!ok) {
       _snack(_t(lang, 'ほしが たりないよ', 'Not enough stars', 'Không đủ sao'));
       return;

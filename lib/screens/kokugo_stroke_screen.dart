@@ -8,6 +8,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import '../widgets/stroke_canvas.dart';
 import 'reward_screen.dart';
 
@@ -82,7 +83,11 @@ class _KokugoStrokeScreenState extends State<KokugoStrokeScreen> {
     final n = widget.lesson.items.length;
     showDialog(
       context: context,
-      builder: (_) => HintDialog(onSelect: (opt) async {
+      builder: (_) => HintDialog(full: true, onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'stroke');
+          return;
+        }
         int target = -1;
         for (var i = 0; i < n; i++) {
           if (!_hinted.contains(i)) {
@@ -94,7 +99,7 @@ class _KokugoStrokeScreenState extends State<KokugoStrokeScreen> {
           _snack(lang == 'ja' ? 'もう ヒントが ないよ' : (lang == 'en' ? 'No more hints' : 'Hết gợi ý rồi'));
           return;
         }
-        final ok = await rs.spendStars(opt.cost);
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         setState(() => _hinted.add(target));
       }),

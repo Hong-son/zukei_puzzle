@@ -10,6 +10,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/net_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import 'reward_screen.dart';
 
 class NetGameScreen extends StatefulWidget {
@@ -113,7 +114,11 @@ class _NetGameScreenState extends State<NetGameScreen> {
     showDialog(
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
-        final ok = await rs.spendStars(opt.cost);
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'net');
+          return;
+        }
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok) return;
         final pool = <int>[];
         for (int i = 0; i < _fold.length; i++) {

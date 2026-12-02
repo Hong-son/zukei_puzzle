@@ -27,7 +27,6 @@ class Challenge extends ChangeNotifier {
 
   // もんだいの むずかしさ (1〜3) で きまる ごほうび。はじめに わかるので「やりとげよう」と おもえる。
   static int rewardFor(int difficulty) => difficulty <= 1 ? 2 : (difficulty == 2 ? 4 : 6);
-  static const int expireDays = 14;
 
   // id -> {title: {ja,en,vi}, at: ms}
   final Map<String, Map<String, String>> _titles = {};
@@ -68,7 +67,6 @@ class Challenge extends ChangeNotifier {
       map.forEach((id, v) {
         final m = Map<String, dynamic>.from(v as Map);
         final at = (m['at'] as num?)?.toInt() ?? now;
-        if (now - at > expireDays * 24 * 3600 * 1000) return; // ふるく なった ものは けす
         _titles[id] = Map<String, String>.from(m['t'] as Map);
         _at[id] = at;
       });

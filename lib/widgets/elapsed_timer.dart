@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../services/hint_tips.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/challenge.dart';
@@ -51,6 +52,7 @@ class TimeRecord {
       final raw = prefs.getString('best_times');
       final map = raw == null ? <String, dynamic>{} : Map<String, dynamic>.from(jsonDecode(raw) as Map);
       prev = map[id] as int?;
+      if (HintLadder.revealedAnswer) return TimeResult(sec, prev, false);
       final isBest = prev == null || sec < prev;
       if (isBest) {
         map[id] = sec;
@@ -80,6 +82,7 @@ class _ElapsedTimerState extends State<ElapsedTimer> {
   void initState() {
     super.initState();
     TimeRecord.begin(widget.lessonId, difficulty: widget.difficulty);
+    HintLadder.reset();
   }
 
   // もどる ボタン: むずかしくて にげたくなった とき、ひとこと はげます。

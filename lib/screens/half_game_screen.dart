@@ -10,6 +10,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/half_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import 'reward_screen.dart';
 
 class HalfGameScreen extends StatefulWidget {
@@ -107,7 +108,11 @@ class _HalfGameScreenState extends State<HalfGameScreen> {
     showDialog(
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
-        final ok = await rs.spendStars(opt.cost);
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'half');
+          return;
+        }
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         final figs = widget.lesson.figures;
         final truth = _truth;

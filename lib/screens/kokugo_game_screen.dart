@@ -9,6 +9,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import '../widgets/kana_pad.dart';
 import '../widgets/ruby_text.dart';
 import 'reward_screen.dart';
@@ -143,6 +144,10 @@ class _KokugoGameScreenState extends State<KokugoGameScreen> {
     showDialog(
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'kanji');
+          return;
+        }
         // chon cau dau tien chua xong va chua co goi y
         int target = -1;
         for (var i = 0; i < items.length; i++) {
@@ -155,7 +160,7 @@ class _KokugoGameScreenState extends State<KokugoGameScreen> {
           _snack(lang == 'ja' ? 'もう ヒントが ないよ' : (lang == 'en' ? 'No more hints' : 'Hết gợi ý rồi'));
           return;
         }
-        final ok = await rs.spendStars(opt.cost);
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         setState(() {
           _hinted.add(target);

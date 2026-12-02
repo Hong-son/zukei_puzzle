@@ -8,6 +8,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../services/hint_tips.dart';
 import '../widgets/word_comic.dart';
 import '../services/word_help.dart';
 import '../widgets/kana_pad.dart';
@@ -116,6 +117,10 @@ class _KokugoIdiomScreenState extends State<KokugoIdiomScreen> {
     showDialog(
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
+        if (!opt.reveal) {
+          HintTips.show(context, context.read<LocaleService>().lang, 'idiom');
+          return;
+        }
         int target = -1;
         for (var i = 0; i < _ans.length; i++) {
           if (!_isRight(i) && !_hintText.containsKey(i)) {
@@ -127,7 +132,7 @@ class _KokugoIdiomScreenState extends State<KokugoIdiomScreen> {
           _snack(lang == 'ja' ? 'もう ヒントが ないよ' : (lang == 'en' ? 'No more hints' : 'Hết gợi ý rồi'));
           return;
         }
-        final ok = await rs.spendStars(opt.cost);
+        final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         final first = widget.lesson.items[target].firstBlank.reads.first;
         setState(() => _hintText[target] = '${first.substring(0, 1)} …');
