@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../widgets/stack3d_view.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../widgets/elapsed_timer.dart';
@@ -116,9 +117,15 @@ class _StackGameScreenState extends State<StackGameScreen> {
     final lang = context.read<LocaleService>().lang;
     showDialog(
       context: context,
-      builder: (_) => HintDialog(onSelect: (opt) async {
+      builder: (_) => HintDialog(animatable: true, onSelect: (opt) async {
         if (!opt.reveal) {
           HintTips.show(context, context.read<LocaleService>().lang, 'stack');
+          return;
+        }
+        if (opt.anim) {
+          final okAnim = await HintLadder.commit(rs, opt);
+          if (!okAnim || !mounted) return;
+          showDialog(context: context, builder: (_) => Stack3DDialog(lang: lang, lesson: widget.lesson));
           return;
         }
         final ok = await HintLadder.commit(rs, opt);

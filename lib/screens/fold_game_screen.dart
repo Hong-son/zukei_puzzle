@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/fold_anim.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import '../widgets/elapsed_timer.dart';
@@ -95,9 +96,20 @@ class _FoldGameScreenState extends State<FoldGameScreen> {
     final lang = context.read<LocaleService>().lang;
     showDialog(
       context: context,
-      builder: (_) => HintDialog(onSelect: (opt) async {
+      builder: (_) => HintDialog(animatable: true, onSelect: (opt) async {
         if (!opt.reveal) {
           HintTips.show(context, context.read<LocaleService>().lang, 'fold');
+          return;
+        }
+        if (opt.anim) {
+          final okAnim = await HintLadder.commit(rs, opt);
+          if (!okAnim || !mounted) return;
+          int aq = -1;
+          for (var i = 0; i < _qs.length && aq < 0; i++) {
+            if (!setEquals(_s1[i], FoldEngine.answer(_qs[i], 1)) || !setEquals(_s2[i], FoldEngine.answer(_qs[i], 2))) aq = i;
+          }
+          if (aq < 0) aq = 0;
+          showDialog(context: context, builder: (_) => FoldAnimDialog(lang: lang, q: _qs[aq], number: aq + 1));
           return;
         }
         var qi = -1, step = 0;

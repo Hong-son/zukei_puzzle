@@ -1,6 +1,7 @@
 import 'dart:convert';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'locale_service.dart';
 
 // 「ねかせて ある もんだい」と「がんばりボーナス」。
 // むずかしい もんだいを とちゅうで やめたとき、にげずに「あとで ちょうせん」に しておく。
@@ -45,6 +46,29 @@ class Challenge extends ChangeNotifier {
 
   WidgetBuilder? builderOf(String id) => _builders[id];
 
+  // アプリ ぜんたいの おしらせ用 (コンテキストが なくても SnackBar を だせる)
+  static final GlobalKey<ScaffoldMessengerState> messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+  // 🌙 の もんだいが のこって いる とき、あたらしい もんだいは つくれない。
+  void notifyBlocked(String id) {
+    final lang = LocaleService.currentLang;
+    final t = _titles[id];
+    final name = t == null ? '' : (t[lang] ?? t['ja'] ?? '');
+    final msg = lang == 'ja'
+        ? '🌙「$name」が まだ とけて いないよ。さきに その もんだいを さいごまで とこう！'
+        : (lang == 'en'
+            ? '🌙 Finish "$name" first, then you can get a new problem!'
+            : '🌙 Hãy giải xong bài "$name" trước rồi mới tạo bài mới nhé!');
+    final m = messengerKey.currentState;
+    if (m == null) return;
+    m.hideCurrentSnackBar();
+    m.showSnackBar(SnackBar(
+      content: Text(msg),
+      backgroundColor: const Color(0xFF7E57C2),
+      duration: const Duration(seconds: 5),
+    ));
+  }
+
   Future<int> addNebari() async {
     _nebari++;
     notifyListeners();
@@ -55,13 +79,31 @@ class Challenge extends ChangeNotifier {
     return _nebari;
   }
 
+  bool loaded = false;
+
+  // もう ない もんだい (あたらしい もんだいに かわって きえた もの) を 🌙 から はずす。
+  Future<void> pruneMissing(bool Function(String id) exists) async {
+    final gone = [for (final id in _titles.keys) if (!exists(id)) id];
+    if (gone.isEmpty) return;
+    for (final id in gone) {
+      _titles.remove(id);
+      _at.remove(id);
+      _builders.remove(id);
+    }
+    notifyListeners();
+    await _save();
+  }
+
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       _nebari = prefs.getInt('nebari_stamps') ?? 0;
       notifyListeners();
       final raw = prefs.getString('parked_lessons');
-      if (raw == null) return;
+      if (raw == null) {
+        loaded = true;
+        return;
+      }
       final map = Map<String, dynamic>.from(jsonDecode(raw) as Map);
       final now = DateTime.now().millisecondsSinceEpoch;
       map.forEach((id, v) {
@@ -70,8 +112,11 @@ class Challenge extends ChangeNotifier {
         _titles[id] = Map<String, String>.from(m['t'] as Map);
         _at[id] = at;
       });
+      loaded = true;
       notifyListeners();
-    } catch (_) {}
+    } catch (_) {
+      loaded = true;
+    }
   }
 
   Future<void> _save() async {

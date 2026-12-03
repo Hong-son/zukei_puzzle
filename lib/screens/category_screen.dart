@@ -11,6 +11,9 @@ class CategoryScreen extends StatefulWidget {
   final Map<String, dynamic> category;
   const CategoryScreen({super.key, required this.category});
 
+  // 🌙 から ひらく ときに つかう (れいだい)
+  static List<Lesson> get samples => [_CategoryScreenState._lesson1, _CategoryScreenState._lesson2];
+
   @override
   State<CategoryScreen> createState() => _CategoryScreenState();
 }

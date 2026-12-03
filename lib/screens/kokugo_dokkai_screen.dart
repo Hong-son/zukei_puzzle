@@ -64,6 +64,37 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
   final Map<int, int> _waitTotal = {};
   Timer? _tick;
 
+  // ---- ヒントを つづけて おさせない: つぎの ヒントまで まつ じかん ----
+  late List<DateTime> _hintMark; // その もんだいで さいごに ヒントを ひらいた / もんだいを みはじめた じかん
+  Timer? _hintTick;
+  static int _hintWaitSec(int lv) => lv <= 0 ? 20 : (lv == 1 ? 30 : 45); // 1つめ 20びょう、2つめ 30びょう、3つめ 45びょう
+
+  int _hintLeftMs(int i) {
+    final need = _hintWaitSec(_hl[i]) * 1000;
+    return max(0, need - DateTime.now().difference(_hintMark[i]).inMilliseconds);
+  }
+
+  void _startHintTick() {
+    _hintTick ??= Timer.periodic(const Duration(milliseconds: 500), (_) {
+      if (!mounted) {
+        _hintTick?.cancel();
+        _hintTick = null;
+        return;
+      }
+      var any = false;
+      for (var i = 0; i < _items.length; i++) {
+        if (!_locked.contains(i) && _hl[i] < _maxHint(i) && _hintLeftMs(i) > 0) any = true;
+      }
+      if (any) {
+        setState(() {});
+      } else {
+        setState(() {});
+        _hintTick?.cancel();
+        _hintTick = null;
+      }
+    });
+  }
+
   static int _waitFor(int n) => min(10, 4 + 2 * (n - 1)) * 1000; // 4, 6, 8, 10びょう
 
   void _startTick() {
@@ -95,6 +126,7 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
   @override
   void dispose() {
     _tick?.cancel();
+    _hintTick?.cancel();
     super.dispose();
   }
 
@@ -116,6 +148,7 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
     _story = DokkaiData.storyOf(widget.lesson);
     _paper = DokkaiData.isPaper(widget.lesson);
     _initState();
+    _startHintTick();
   }
 
   void _initState() {
@@ -124,6 +157,7 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
     _tiles = List.generate(_items.length, (_) => <int>[]);
     _gone = List.generate(_items.length, (_) => <int>{});
     _hl = List.filled(_items.length, 0);
+    _hintMark = List.generate(_items.length, (_) => DateTime.now());
     _wrongCount = List.filled(_items.length, 0);
     _reread.clear();
     _waitMs.clear();
@@ -286,8 +320,10 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
         _waitTotal[i] = _waitFor(_wrongCount[i]);
         _waitMs[i] = _waitTotal[i]!;
         if (_wrongCount[i] >= 2 && _hl[i] < _wrongCount[i] - 1 && _hl[i] < 2) _hl[i] = _wrongCount[i] - 1;
+        _hintMark[i] = DateTime.now(); // まちがえてから かんがえなおす じかんを とる
       }
     });
+    _startHintTick();
     if (_reread.isNotEmpty) _startTick();
     final names = (bad.toList()..sort()).map((i) => _items[i].label).join('');
     _snack(_t(lang, 'ちがう もんだいが あるよ：$names  📖 ぶんしょうを ゆっくり よみなおして みよう！',
@@ -350,6 +386,7 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
       _locked.clear();
       _wrong = {};
     });
+    _startHintTick();
   }
 
   void _tapTok(int i, int k) {
@@ -596,8 +633,19 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
   Future<void> _moreHint(int i) async {
     if (_locked.contains(i)) return;
     final lang = context.read<LocaleService>().lang;
+    final left = _hintLeftMs(i);
+    if (left > 0) {
+      _snack(_t(lang, '🐻 ちょっと まってね。ヒントを よんで、ぶんしょうに もどって じぶんで かんがえよう！（あと ${(left / 1000).ceil()}びょう）',
+          '🐻 Wait a moment. Read the hint, go back to the story and think it over! (${(left / 1000).ceil()}s left)',
+          '🐻 Chờ một chút nhé. Hãy đọc gợi ý, quay lại đoạn văn và tự suy nghĩ! (còn ${(left / 1000).ceil()} giây)'));
+      return;
+    }
     if (_hl[i] < 2) {
-      setState(() => _hl[i]++);
+      setState(() {
+        _hl[i]++;
+        _hintMark[i] = DateTime.now();
+      });
+      _startHintTick();
       return;
     }
     final rs = context.read<RewardService>();
@@ -610,6 +658,7 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
     final e = _items[i].extra;
     setState(() {
       _hl[i] = 3;
+      _hintMark[i] = DateTime.now();
       if (e['type'] == 'extract') {
         final tl = _tileList(i);
         final ans = e['answer'] as String;
@@ -648,22 +697,69 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
             : _t(lang, '🍓 ちがう こたえに ✕を つける（⭐1）', '🍓 Cross out a wrong answer (⭐1)', '🍓 Gạch một đáp án sai (⭐1)');
       }
     }
+    final leftMs = label == null ? 0 : _hintLeftMs(i);
+    final waiting = leftMs > 0;
+    final totalMs = _hintWaitSec(lv) * 1000;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (lv >= 1) _bubble('🐻', hs[0], em, lang, const Color(0xFFE8F5E9)),
       if (lv >= 2) _bubble('🦉', hs[1], '', lang, const Color(0xFFE3F2FD)),
       if (label != null)
-        Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: OutlinedButton(
-              onPressed: () => _moreHint(i),
-              style: OutlinedButton.styleFrom(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                side: const BorderSide(color: Color(0xFFD81B60)),
-              ),
-              child: Text(label, style: const TextStyle(fontSize: 13, color: Color(0xFFD81B60), fontWeight: FontWeight.bold)),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF3E0),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFFFB74D)),
             ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                lv == 0
+                    ? _t(lang, '💡 ヒントは ひとつずつ。まず ぶんしょうを よみなおして、じぶんで かんがえて みよう。',
+                        '💡 Hints come one at a time. First read the story again and think by yourself.',
+                        '💡 Gợi ý được mở từng bước. Hãy đọc lại đoạn văn và tự suy nghĩ trước nhé.')
+                    : _t(lang, '💡 ヒントを よんだら、ぶんしょうに もどって たしかめよう。かんがえて から つぎの ヒントへ。',
+                        '💡 After reading the hint, go back to the story and check. Think first, then ask for the next hint.',
+                        '💡 Đọc gợi ý xong, hãy quay lại đoạn văn để kiểm tra. Suy nghĩ rồi mới xin gợi ý tiếp theo.'),
+                style: const TextStyle(fontSize: 12, color: Color(0xFFE65100), height: 1.4),
+              ),
+              if (waiting) ...[
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    minHeight: 6,
+                    value: 1 - (leftMs / totalMs).clamp(0.0, 1.0).toDouble(),
+                    backgroundColor: Colors.white,
+                    color: const Color(0xFFFFB74D),
+                  ),
+                ),
+              ],
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: OutlinedButton(
+                    onPressed: waiting ? null : () => _moreHint(i),
+                    style: OutlinedButton.styleFrom(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      side: BorderSide(color: waiting ? Colors.grey : const Color(0xFFD81B60)),
+                    ),
+                    child: Text(
+                      waiting
+                          ? _t(lang, '⏳ かんがえよう… あと ${(leftMs / 1000).ceil()}びょう',
+                              '⏳ Think it over… ${(leftMs / 1000).ceil()}s left', '⏳ Hãy suy nghĩ… còn ${(leftMs / 1000).ceil()} giây')
+                          : label,
+                      style: TextStyle(
+                          fontSize: 13,
+                          color: waiting ? Colors.grey : const Color(0xFFD81B60),
+                          fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ),
+            ]),
           ),
         ),
     ]);

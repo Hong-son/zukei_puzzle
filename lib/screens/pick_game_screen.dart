@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../widgets/net_fold_anim.dart';
 import 'package:flutter/material.dart';
 import '../widgets/elapsed_timer.dart';
 import 'package:provider/provider.dart';
@@ -93,9 +94,15 @@ class _PickGameScreenState extends State<PickGameScreen> {
     final lang = context.read<LocaleService>().lang;
     showDialog(
       context: context,
-      builder: (_) => HintDialog(onSelect: (opt) async {
+      builder: (_) => HintDialog(animatable: true, onSelect: (opt) async {
         if (!opt.reveal) {
           HintTips.show(context, context.read<LocaleService>().lang, 'pick');
+          return;
+        }
+        if (opt.anim) {
+          final okAnim = await HintLadder.commit(rs, opt);
+          if (!okAnim || !mounted) return;
+          showDialog(context: context, builder: (_) => NetFoldDialog(lang: lang, nets: [widget.lesson.cells], values: [{for (var k = 0; k < widget.lesson.values.length; k++) k: widget.lesson.values[k]}]));
           return;
         }
         final ok = await HintLadder.commit(rs, opt);

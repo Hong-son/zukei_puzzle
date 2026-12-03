@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../widgets/net_fold_anim.dart';
 import 'package:flutter/material.dart';
 import '../widgets/elapsed_timer.dart';
 import 'package:provider/provider.dart';
@@ -113,9 +114,15 @@ class _NetGameScreenState extends State<NetGameScreen> {
     final lang = context.read<LocaleService>().lang;
     showDialog(
       context: context,
-      builder: (_) => HintDialog(onSelect: (opt) async {
+      builder: (_) => HintDialog(animatable: true, onSelect: (opt) async {
         if (!opt.reveal) {
           HintTips.show(context, context.read<LocaleService>().lang, 'net');
+          return;
+        }
+        if (opt.anim) {
+          final okAnim = await HintLadder.commit(rs, opt);
+          if (!okAnim || !mounted) return;
+          showDialog(context: context, builder: (_) => NetFoldDialog(lang: lang, nets: widget.lesson.shapes, labels: [for (var k = 0; k < widget.lesson.shapes.length; k++) '${k + 1}']));
           return;
         }
         final ok = await HintLadder.commit(rs, opt);

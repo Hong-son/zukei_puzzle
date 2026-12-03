@@ -12,7 +12,9 @@ class HintOption {
   final bool reveal;
   // true = こたえを ぜんぶ みせる (ごほうび なし)。false = いちぶ だけ (⭐を へらす だけ)
   final bool full;
-  const HintOption({required this.cost, required this.labelJa, this.reveal = true, this.full = false});
+  // true = 🎬 うごく ヒント (おったり ひらいたり して 見せる。こたえは うめない)。⭐1
+  final bool anim;
+  const HintOption({required this.cost, required this.labelJa, this.reveal = true, this.full = false, this.anim = false});
 }
 
 const hintOptions = [
@@ -83,7 +85,9 @@ class HintDialog extends StatelessWidget {
   final Function(HintOption) onSelect;
   // true: ②は「こたえを ぜんぶ 見る」(ごほうび なし)。false: ②は「いちぶ 見る」(⭐-1)
   final bool full;
-  const HintDialog({super.key, required this.onSelect, this.full = false});
+  // true: 🎬「うごかして みる」ボタンを だす (おる・ひらく など うごく ヒント。⭐-1)
+  final bool animatable;
+  const HintDialog({super.key, required this.onSelect, this.full = false, this.animatable = false});
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +143,52 @@ class HintDialog extends StatelessWidget {
               ),
             ),
           ),
+          // 🎬 うごかして みる (おる・ひらく の アニメ)。かんがえかたを 見てから
+          if (animatable)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Column(children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: (HintLadder.tipSeen && stars >= 1)
+                        ? () {
+                            Navigator.pop(context);
+                            onSelect(const HintOption(cost: 1, labelJa: 'うごかして みる', anim: true));
+                          }
+                        : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF3949AB),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                      Text(t('🎬 うごかして みる', '🎬 Watch it move', '🎬 Xem hình động'),
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                      Row(children: [
+                        const Icon(Icons.star, size: 18, color: Colors.amber),
+                        const Text('-1', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      ]),
+                    ]),
+                  ),
+                ),
+                if (!HintLadder.tipSeen)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(t('まず「かんがえかた ヒント」を 見てね', 'Look at 「How to think」 first', 'Hãy xem 「Gợi ý cách nghĩ」 trước nhé'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFFE65100), height: 1.4)),
+                  )
+                else if (stars < 1)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(t('ほしが たりないよ', 'Not enough stars', 'Không đủ sao'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFFE65100), height: 1.4)),
+                  ),
+              ]),
+            ),
           // ② くわしく みる (⭐)。じぶんで 2かい ためしてから
           ...hintOptions.map((o0) {
             final opt = full ? const HintOption(cost: 0, labelJa: 'こたえ', full: true) : o0;

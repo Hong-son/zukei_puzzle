@@ -28,6 +28,7 @@ class ZukeiPuzzleApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      scaffoldMessengerKey: Challenge.messengerKey,
       title: 'かんがえるん',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

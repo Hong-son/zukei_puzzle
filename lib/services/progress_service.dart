@@ -67,6 +67,8 @@ class ProgressService extends ChangeNotifier {
   int completions(String lessonId) => _completed[lessonId] ?? 0;
   bool isDone(String lessonId) => completions(lessonId) > 0;
 
+  bool loaded = false; // じどう せいせい もんだいの よみこみが おわったか
+
   ProgressService() {
     _load();
   }
@@ -154,6 +156,7 @@ class ProgressService extends ChangeNotifier {
     _generatedStacks
       ..clear()
       ..addAll(lastByKind.values);
+    loaded = true;
     notifyListeners();
   }
 
@@ -190,7 +193,20 @@ class ProgressService extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ねかせて いる (まだ とけて いない) もんだいが あれば、あたらしい もんだいは つくらない。
+  bool _parkedBlocks(Iterable<dynamic> existing) {
+    for (final e in existing) {
+      final id = (e as dynamic).id as String;
+      if (Challenge.I.isParked(id)) {
+        Challenge.I.notifyBlocked(id);
+        return true;
+      }
+    }
+    return false;
+  }
+
   Future<void> addGenerated(Lesson l) async {
+    if (_parkedBlocks(_generated)) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generated
       ..removeWhere((e) => !Challenge.I.isParked(e.id)) // ねかせて いる もんだいは のこす
       ..add(l); // chi giu 1 bai tu sinh, bai moi thay bai cu
@@ -199,6 +215,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedDice(DiceLesson l) async {
+    if (_parkedBlocks(_generatedDice)) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedDice
       ..removeWhere((e) => !Challenge.I.isParked(e.id)) // ねかせて いる もんだいは のこす
       ..add(l);
@@ -207,6 +224,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedNet(NetLesson l) async {
+    if (_parkedBlocks(_generatedNets)) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedNets
       ..removeWhere((e) => !Challenge.I.isParked(e.id)) // ねかせて いる もんだいは のこす
       ..add(l);
@@ -215,6 +233,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedMark(MarkLesson l) async {
+    if (_parkedBlocks(_generatedMarks)) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedMarks
       ..removeWhere((e) => !Challenge.I.isParked(e.id)) // ねかせて いる もんだいは のこす
       ..add(l);
@@ -223,6 +242,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedHide(HideLesson l) async {
+    if (_parkedBlocks(_generatedHides)) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedHides
       ..removeWhere((e) => !Challenge.I.isParked(e.id)) // ねかせて いる もんだいは のこす
       ..add(l);
@@ -231,6 +251,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedPyramid(PyramidLesson l) async {
+    if (_parkedBlocks(_generatedPyramids)) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedPyramids
       ..removeWhere((e) => !Challenge.I.isParked(e.id)) // ねかせて いる もんだいは のこす
       ..add(l);
@@ -239,6 +260,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedBack(BackLesson l) async {
+    if (_parkedBlocks(_generatedBacks)) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedBacks
       ..removeWhere((e) => !Challenge.I.isParked(e.id)) // ねかせて いる もんだいは のこす
       ..add(l);
@@ -247,6 +269,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedPick(PickLesson l) async {
+    if (_parkedBlocks(_generatedPicks)) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedPicks
       ..removeWhere((e) => !Challenge.I.isParked(e.id)) // ねかせて いる もんだいは のこす
       ..add(l);
@@ -255,6 +278,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedHalf(HalfLesson l) async {
+    if (_parkedBlocks(_generatedHalves)) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedHalves
       ..removeWhere((e) => !Challenge.I.isParked(e.id)) // ねかせて いる もんだいは のこす
       ..add(l);
@@ -263,6 +287,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedDotSquare(DotSquareLesson l) async {
+    if (_parkedBlocks(_generatedDotSquares)) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedDotSquares
       ..removeWhere((e) => !Challenge.I.isParked(e.id)) // ねかせて いる もんだいは のこす
       ..add(l);
@@ -271,6 +296,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedStack(StackLesson l) async {
+    if (_parkedBlocks(_generatedStacks.where((e) => e.kind == l.kind))) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedStacks.removeWhere((e) => e.kind == l.kind && !Challenge.I.isParked(e.id)); // ねかせて いる もんだいは のこす
     _generatedStacks.add(l);
     await _save();
@@ -278,6 +304,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedKokugo(KokugoLesson l) async {
+    if (_parkedBlocks(_generatedKokugo.where((e) => e.kind == l.kind))) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedKokugo.removeWhere((e) => e.kind == l.kind && !Challenge.I.isParked(e.id)); // ねかせて いる もんだいは のこす
     _generatedKokugo.add(l);
     await _save();
@@ -285,6 +312,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedView(ViewLesson l) async {
+    if (_parkedBlocks(_generatedViews.where((e) => e.kind == l.kind))) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedViews.removeWhere((e) => e.kind == l.kind && !Challenge.I.isParked(e.id)); // ねかせて いる もんだいは のこす
     _generatedViews.add(l);
     await _save();
@@ -292,6 +320,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedCalendar(CalendarLesson l) async {
+    if (_parkedBlocks(_generatedCalendars)) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedCalendars
       ..removeWhere((e) => !Challenge.I.isParked(e.id)) // ねかせて いる もんだいは のこす
       ..add(l);
@@ -300,6 +329,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedClock(ClockLesson l) async {
+    if (_parkedBlocks(_generatedClocks.where((e) => e.kind == l.kind))) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedClocks.removeWhere((e) => e.kind == l.kind && !Challenge.I.isParked(e.id)); // ねかせて いる もんだいは のこす
     _generatedClocks.add(l);
     await _save();
@@ -307,6 +337,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedLogic(LogicLesson l) async {
+    if (_parkedBlocks(_generatedLogics.where((e) => e.kind == l.kind))) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedLogics.removeWhere((e) => e.kind == l.kind && !Challenge.I.isParked(e.id)); // ねかせて いる もんだいは のこす
     _generatedLogics.add(l);
     await _save();
@@ -314,6 +345,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedFlip(FlipLesson l) async {
+    if (_parkedBlocks(_generatedFlips)) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedFlips
       ..removeWhere((e) => !Challenge.I.isParked(e.id)) // ねかせて いる もんだいは のこす
       ..add(l);
@@ -322,6 +354,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedCalc(CalcLesson l) async {
+    if (_parkedBlocks(_generatedCalcs.where((e) => e.kind == l.kind))) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedCalcs.removeWhere((e) => e.kind == l.kind && !Challenge.I.isParked(e.id)); // ねかせて いる もんだいは のこす
     _generatedCalcs.add(l);
     await _save();
@@ -329,6 +362,7 @@ class ProgressService extends ChangeNotifier {
   }
 
   Future<void> addGeneratedFold(FoldLesson l) async {
+    if (_parkedBlocks(_generatedFolds)) return; // 🌙 が のこって いる あいだは あたらしく つくらない
     _generatedFolds
       ..removeWhere((e) => !Challenge.I.isParked(e.id)) // ねかせて いる もんだいは のこす
       ..add(l);
