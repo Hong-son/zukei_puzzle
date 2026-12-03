@@ -55,7 +55,7 @@ class _FoldGameScreenState extends State<FoldGameScreen> {
   Future<void> _onCheck() async {
     final lang = context.read<LocaleService>().lang;
     for (var i = 0; i < _qs.length; i++) {
-      if (_s1[i].isEmpty || _s2[i].isEmpty) {
+      if (_s2[i].isEmpty) {
         _snack(lang == 'ja'
             ? 'まだ ぬっていない ところが あるよ'
             : lang == 'en'
@@ -68,7 +68,7 @@ class _FoldGameScreenState extends State<FoldGameScreen> {
     Cheer.onWrong(context, _tries);
     var ok = true;
     for (var i = 0; i < _qs.length; i++) {
-      if (!FoldEngine.isCorrect(_qs[i], _s1[i], _s2[i])) ok = false;
+      if (!setEquals(_s2[i], FoldEngine.answer(_qs[i], 2))) ok = false;
     }
     if (ok) {
       final stars = RewardService.calcStars(_tries);
@@ -106,7 +106,7 @@ class _FoldGameScreenState extends State<FoldGameScreen> {
           if (!okAnim || !mounted) return;
           int aq = -1;
           for (var i = 0; i < _qs.length && aq < 0; i++) {
-            if (!setEquals(_s1[i], FoldEngine.answer(_qs[i], 1)) || !setEquals(_s2[i], FoldEngine.answer(_qs[i], 2))) aq = i;
+            if (!setEquals(_s2[i], FoldEngine.answer(_qs[i], 2))) aq = i;
           }
           if (aq < 0) aq = 0;
           showDialog(context: context, builder: (_) => FoldAnimDialog(lang: lang, q: _qs[aq], number: aq + 1));
@@ -114,10 +114,7 @@ class _FoldGameScreenState extends State<FoldGameScreen> {
         }
         var qi = -1, step = 0;
         for (var i = 0; i < _qs.length && qi < 0; i++) {
-          if (!setEquals(_s1[i], FoldEngine.answer(_qs[i], 1))) {
-            qi = i;
-            step = 1;
-          } else if (!setEquals(_s2[i], FoldEngine.answer(_qs[i], 2))) {
+          if (!setEquals(_s2[i], FoldEngine.answer(_qs[i], 2))) {
             qi = i;
             step = 2;
           }
@@ -129,11 +126,7 @@ class _FoldGameScreenState extends State<FoldGameScreen> {
         final ok = await HintLadder.commit(rs, opt);
         if (!ok || !mounted) return;
         setState(() {
-          if (step == 1) {
-            _s1[qi] = FoldEngine.answer(_qs[qi], 1);
-          } else {
-            _s2[qi] = FoldEngine.answer(_qs[qi], 2);
-          }
+          _s2[qi] = FoldEngine.answer(_qs[qi], 2);
         });
         if (!mounted) return;
         showDialog(
@@ -200,9 +193,9 @@ class _FoldGameScreenState extends State<FoldGameScreen> {
                     child: Text(
                       _t(
                           lang,
-                          'かみを 4つに おって はさみで ▨の ぶぶんを きります。1かいずつ ひらいたときに きられている ぶぶんを ▨で かきましょう。（さんかくを タッチすると ぬれるよ）',
-                          'Fold the paper into 4 and cut off the ▨ part with scissors. Each time you unfold it once, draw ▨ on the parts that were cut. (Tap a triangle to paint it.)',
-                          'Gấp tờ giấy làm 4 rồi dùng kéo cắt phần ▨. Mỗi lần mở ra một lần, hãy tô ▨ vào phần đã bị cắt. (Chạm vào tam giác để tô.)'),
+                          'かみを 4つに おって はさみで ▨の ぶぶんを きります。2かい ひらいたとき、きられている ぶぶんを ▨で かきましょう。（さんかくを タッチすると ぬれるよ）',
+                          'Fold the paper into 4 and cut off the ▨ part with scissors. After unfolding it twice, draw ▨ on the parts that were cut. (Tap a triangle to paint it.)',
+                          'Gấp tờ giấy làm 4 rồi dùng kéo cắt phần ▨. Sau khi mở ra 2 lần, hãy tô ▨ vào phần đã bị cắt. (Chạm vào tam giác để tô.)'),
                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -285,19 +278,13 @@ class _FoldGameScreenState extends State<FoldGameScreen> {
                 style: const TextStyle(fontSize: 12, color: Colors.black54)),
           ]),
           const SizedBox(height: 8),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-            Column(children: [
-              Text(_t(lang, '1かいひらく', 'Unfold once', 'Mở 1 lần'),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-              FoldSheet(shape: q.shape, unfold: 1, unit: u, hatched: _s1[i], onTap: (c) => _toggle(_s1[i], c)),
-            ]),
-            const SizedBox(width: 12),
-            Column(children: [
-              Text(_t(lang, '2かいひらく', 'Unfold twice', 'Mở 2 lần'),
+          Center(
+            child: Column(children: [
+              Text(_t(lang, '2かい ひらいた かたち', 'After unfolding twice', 'Sau khi mở 2 lần'),
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
               FoldSheet(shape: q.shape, unfold: 2, unit: u, hatched: _s2[i], onTap: (c) => _toggle(_s2[i], c)),
             ]),
-          ]),
+          ),
         ]);
       }),
     );

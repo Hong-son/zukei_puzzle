@@ -97,7 +97,7 @@ class HintDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: const Color(0xFFFFFDE7),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('🐻', style: TextStyle(fontSize: 52)),
