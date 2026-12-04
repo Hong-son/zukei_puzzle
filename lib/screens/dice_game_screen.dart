@@ -132,7 +132,7 @@ class _DiceGameScreenState extends State<DiceGameScreen> {
         if (opt.anim) {
           final okAnim = await HintLadder.commit(rs, opt);
           if (!okAnim || !mounted) return;
-          showDialog(context: context, builder: (_) => NetFoldDialog(lang: lang, nets: [widget.lesson.cells], values: [widget.lesson.values], hidden: [widget.lesson.hiddenIdx.toSet()]));
+          showDialog(context: context, builder: (_) => NetFoldDialog(lang: lang, nets: [widget.lesson.cells], values: [widget.lesson.values], hidden: [widget.lesson.hiddenIdx.toSet()], cellLabels: [{for (var k = 0; k < widget.lesson.hiddenIdx.length && k < widget.lesson.labels.length; k++) widget.lesson.hiddenIdx[k]: widget.lesson.labels[k]}]));
           return;
         }
         final ok = await HintLadder.commit(rs, opt);

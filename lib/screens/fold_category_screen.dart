@@ -13,13 +13,36 @@ class FoldCategoryScreen extends StatelessWidget {
   const FoldCategoryScreen({super.key, required this.category});
 
   static final List<FoldLesson> samples = [
-    // 本の たいしょうな かたち 1・2 (4つに おって きる)
+    // 本の たいしょうな かたち 1・2 (4つに おって きる)。 1もん = 1かい ひらく / 2かい ひらく の どちらか ひとつ
     FoldLesson(
       id: 'FD001',
-      title: {'ja': 'たいしょうな かたち 1', 'en': 'Symmetric Shapes 1', 'vi': 'Hình đối xứng 1'},
+      title: {'ja': 'たいしょうな かたち 1 (1) 1かい ひらく', 'en': 'Symmetric Shapes 1 (1) unfold once', 'vi': 'Hình đối xứng 1 (1) mở 1 lần'},
       questions: [
-        FoldQuestion(shape: 'sq', cut: [FoldEngine.code(0, 0, 0), FoldEngine.code(0, 0, 3)]),
-        FoldQuestion(shape: 'tri', cut: [FoldEngine.code(1, 0, 0)]),
+        FoldQuestion(shape: 'sq', cut: [FoldEngine.code(0, 0, 0), FoldEngine.code(0, 0, 3)], step: 1),
+      ],
+      difficulty: 2,
+    ),
+    FoldLesson(
+      id: 'FD002',
+      title: {'ja': 'たいしょうな かたち 1 (2) 2かい ひらく', 'en': 'Symmetric Shapes 1 (2) unfold twice', 'vi': 'Hình đối xứng 1 (2) mở 2 lần'},
+      questions: [
+        FoldQuestion(shape: 'sq', cut: [FoldEngine.code(0, 0, 0), FoldEngine.code(0, 0, 3)], step: 2),
+      ],
+      difficulty: 2,
+    ),
+    FoldLesson(
+      id: 'FD003',
+      title: {'ja': 'たいしょうな かたち 2 (1) 1かい ひらく', 'en': 'Symmetric Shapes 2 (1) unfold once', 'vi': 'Hình đối xứng 2 (1) mở 1 lần'},
+      questions: [
+        FoldQuestion(shape: 'tri', cut: [FoldEngine.code(1, 0, 0)], step: 1),
+      ],
+      difficulty: 2,
+    ),
+    FoldLesson(
+      id: 'FD004',
+      title: {'ja': 'たいしょうな かたち 2 (2) 2かい ひらく', 'en': 'Symmetric Shapes 2 (2) unfold twice', 'vi': 'Hình đối xứng 2 (2) mở 2 lần'},
+      questions: [
+        FoldQuestion(shape: 'tri', cut: [FoldEngine.code(1, 0, 0)], step: 2),
       ],
       difficulty: 2,
     ),

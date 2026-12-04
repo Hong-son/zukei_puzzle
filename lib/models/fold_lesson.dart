@@ -4,13 +4,16 @@
 class FoldQuestion {
   final String shape; // 'sq' | 'tri'
   final List<int> cut;
-  const FoldQuestion({required this.shape, required this.cut});
+  // 1 = 1かい ひらいた かたち  /  2 = 2かい ひらいた かたち (1もん = ひとつの こたえ)
+  final int step;
+  const FoldQuestion({required this.shape, required this.cut, this.step = 2});
 
-  Map<String, dynamic> toJson() => {'shape': shape, 'cut': cut};
+  Map<String, dynamic> toJson() => {'shape': shape, 'cut': cut, 'step': step};
 
   factory FoldQuestion.fromJson(Map<String, dynamic> j) => FoldQuestion(
         shape: j['shape'] as String,
         cut: [for (final e in (j['cut'] as List)) (e as num).toInt()],
+        step: (j['step'] as num?)?.toInt() ?? 2,
       );
 }
 

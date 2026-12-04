@@ -11,6 +11,7 @@ class FoldAnimView extends StatefulWidget {
   final double size;
   const FoldAnimView({super.key, required this.q, this.size = 240});
 
+
   @override
   State<FoldAnimView> createState() => _FoldAnimViewState();
 }
@@ -25,7 +26,7 @@ class _FoldAnimViewState extends State<FoldAnimView> with SingleTickerProviderSt
     _ctl.addStatusListener((_) {
       if (mounted) setState(() {});
     });
-    _ctl.forward();
+    _ctl.animateTo(widget.q.step.toDouble(), duration: Duration(milliseconds: 3000 * widget.q.step));
   }
 
   @override
@@ -41,9 +42,12 @@ class _FoldAnimViewState extends State<FoldAnimView> with SingleTickerProviderSt
         animation: _ctl,
         builder: (context, _) {
           final p = _ctl.value;
+          final st = widget.q.step;
           final label = p < 0.02
               ? 'おった かたち'
-              : (p < 1 ? '1かいめ ひらく' : (p < 1.98 ? '2かいめ ひらく' : '2かい ひらいた'));
+              : (p < 1 - 0.02
+                  ? '1かいめ ひらく'
+                  : (st == 1 || p >= 1.98 ? '${st}かい ひらいた' : (p < 1.02 ? '1かい ひらいた' : '2かいめ ひらく')));
           return Column(children: [
             Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
@@ -68,18 +72,18 @@ class _FoldAnimViewState extends State<FoldAnimView> with SingleTickerProviderSt
             onPressed: () {
               if (_ctl.isAnimating) {
                 _ctl.stop();
-              } else if (_ctl.value >= 1.99) {
-                _ctl.reverse();
+              } else if (_ctl.value >= widget.q.step - 0.01) {
+                _ctl.animateTo(0, duration: Duration(milliseconds: 1500 * widget.q.step));
               } else {
-                _ctl.forward();
+                _ctl.animateTo(widget.q.step.toDouble(), duration: Duration(milliseconds: 3000 * widget.q.step));
               }
             },
           ),
           Expanded(
             child: Slider(
               min: 0,
-              max: 2,
-              divisions: 40,
+              max: widget.q.step.toDouble(),
+              divisions: 20 * widget.q.step,
               value: _ctl.value,
               onChanged: (v) {
                 _ctl.stop();
@@ -212,7 +216,7 @@ class FoldAnimDialog extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Text('🎬🐻', style: TextStyle(fontSize: 34)),
-            Text(_t('$number もんめを ひらいて みよう！', 'Unfold question $number!', 'Cùng mở câu $number nào!'),
+            Text(_t('ひらいて みよう！', 'Let\'s unfold it!', 'Cùng mở giấy nào!'),
                 style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
             Text(

@@ -9,6 +9,7 @@ class NetFoldView extends StatefulWidget {
   final List<List<int>> cells; // [row, col]
   final Map<int, int> values; // ますの ばんごう -> さいころの め (1〜6)
   final Set<int> hidden; // ? を だす ます
+  final Map<int, String> cellLabels; // ? の かわりに だす きごう (ア・イ・ウ…)
   final Set<int> marks; // ◎ を だす ます
   final bool tint; // め が ない とき、ますごとに いろを つける
   final double height;
@@ -17,6 +18,7 @@ class NetFoldView extends StatefulWidget {
     required this.cells,
     this.values = const {},
     this.hidden = const {},
+    this.cellLabels = const {},
     this.marks = const {},
     this.tint = true,
     this.height = 260,
@@ -279,7 +281,8 @@ class _NetFoldPainter extends CustomPainter {
       final v = pts[3] - pts[0];
       Offset at(double a, double b) => Offset(o.dx + u.dx * a + v.dx * b, o.dy + u.dy * a + v.dy * b);
       if (w.hidden.contains(f.idx)) {
-        _text(canvas, '?', at(0.5, 0.5), u.distance * 0.7, const Color(0xFF6A1B9A));
+        final lb = w.cellLabels[f.idx] ?? '?';
+        _text(canvas, lb, at(0.5, 0.5), u.distance * 0.6, const Color(0xFF6A1B9A));
       } else if (w.values.containsKey(f.idx)) {
         final dots = Dice3DPainter.dots[w.values[f.idx]];
         if (dots != null) {
@@ -334,6 +337,7 @@ class NetFoldDialog extends StatefulWidget {
   final List<List<List<int>>> nets;
   final List<Map<int, int>> values; // nets と おなじ ながさ (なければ 空)
   final List<Set<int>> hidden;
+  final List<Map<int, String>> cellLabels;
   final List<Set<int>> marks;
   final List<String> labels;
   final int initial;
@@ -343,6 +347,7 @@ class NetFoldDialog extends StatefulWidget {
     required this.nets,
     this.values = const [],
     this.hidden = const [],
+    this.cellLabels = const [],
     this.marks = const [],
     this.labels = const [],
     this.initial = 0,
@@ -395,6 +400,7 @@ class _NetFoldDialogState extends State<NetFoldDialog> {
               cells: widget.nets[i],
               values: i < widget.values.length ? widget.values[i] : const {},
               hidden: i < widget.hidden.length ? widget.hidden[i] : const {},
+              cellLabels: i < widget.cellLabels.length ? widget.cellLabels[i] : const {},
               marks: i < widget.marks.length ? widget.marks[i] : const {},
               tint: i >= widget.values.length || widget.values[i].isEmpty,
             ),
