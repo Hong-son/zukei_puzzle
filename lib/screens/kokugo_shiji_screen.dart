@@ -197,7 +197,7 @@ class _KokugoShijiScreenState extends State<KokugoShijiScreen> {
           color: Colors.white,
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             _ToolBtn(icon: Icons.refresh, label: 'リセット', color: Colors.red, onTap: _onReset),
-            _ToolBtn(icon: Icons.lightbulb, label: 'ヒント', color: Colors.amber, onTap: _onHint),
+            HintGate(child: _ToolBtn(icon: Icons.lightbulb, label: 'ヒント', color: Colors.amber, onTap: _onHint)),
             if (_erabu)
               _ToolBtn(
                   icon: Icons.menu_book,

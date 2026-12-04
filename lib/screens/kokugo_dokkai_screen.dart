@@ -703,7 +703,8 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (lv >= 1) _bubble('🐻', hs[0], em, lang, const Color(0xFFE8F5E9)),
       if (lv >= 2) _bubble('🦉', hs[1], '', lang, const Color(0xFFE3F2FD)),
-      if (label != null)
+      // 「こたえる」を 1かい おして から ヒントの ボタンが でる
+      if (label != null && HintLadder.tries >= 1)
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Container(
@@ -833,7 +834,7 @@ class _KokugoDokkaiScreenState extends State<KokugoDokkaiScreen> {
           color: Colors.white,
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             _ToolBtn(icon: Icons.refresh, label: 'リセット', color: Colors.red, onTap: _onReset),
-            _ToolBtn(icon: Icons.lightbulb, label: 'ヒント', color: Colors.amber, onTap: _onHint),
+            HintGate(child: _ToolBtn(icon: Icons.lightbulb, label: 'ヒント', color: Colors.amber, onTap: _onHint)),
             ElevatedButton.icon(
               onPressed: _onCheck,
               icon: const Icon(Icons.check_circle, size: 18),

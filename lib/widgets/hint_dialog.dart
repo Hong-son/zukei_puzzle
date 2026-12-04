@@ -472,3 +472,19 @@ class _KidHintDialogState extends State<KidHintDialog> {
     );
   }
 }
+
+
+// 「こたえる」を 1かい おして から でる ヒント ボタン。
+// さいしょから ヒントに たよらず、まず じぶんで ためして みる ため。
+class HintGate extends StatelessWidget {
+  final Widget child;
+  const HintGate({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: HintLadder.version,
+      builder: (_, __, ___) => HintLadder.tries >= 1 ? child : const SizedBox.shrink(),
+    );
+  }
+}

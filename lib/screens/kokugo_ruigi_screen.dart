@@ -240,7 +240,7 @@ class _KokugoRuigiScreenState extends State<KokugoRuigiScreen> {
           color: Colors.white,
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             _ToolBtn(icon: Icons.refresh, label: 'リセット', color: Colors.red, onTap: () => setState(_reset)),
-            _ToolBtn(icon: Icons.lightbulb, label: 'ヒント', color: Colors.amber, onTap: _onHint),
+            HintGate(child: _ToolBtn(icon: Icons.lightbulb, label: 'ヒント', color: Colors.amber, onTap: _onHint)),
             _ToolBtn(
                 icon: Icons.menu_book,
                 label: 'いみ',

@@ -17,6 +17,12 @@ class HintLadder {
   static DateTime _mark = DateTime.now();
   static int lastLost = 0; // さいごの ペナルティで へった ⭐
 
+  // ヒントの ボタンを だす/かくす ために、こたえた かずが かわった ことを しらせる
+  static final ValueNotifier<int> version = ValueNotifier<int>(0);
+  static void _bump() {
+    version.value++;
+  }
+
   static void reset() {
     tries = 0;
     tipSeen = false;
@@ -25,12 +31,15 @@ class HintLadder {
     genuine = 0;
     lastLost = 0;
     _mark = DateTime.now();
+    // ビルドちゅうに よばれても だいじょうぶな よう、つぎの フレームで しらせる
+    WidgetsBinding.instance.addPostFrameCallback((_) => _bump());
   }
 
   // 「こたえる」を おした とき (Cheer.onWrong から よばれる)。
   // まえの こたえから minGapSec びょう いじょう たって いれば「じっくり ためした 1かい」。
   static void onSubmit(int t) {
     tries = t;
+    _bump();
     final now = DateTime.now();
     if (now.difference(_mark).inSeconds >= minGapSec) {
       genuine++;
