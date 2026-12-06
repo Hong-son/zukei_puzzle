@@ -11,6 +11,8 @@ import '../widgets/hint_dialog.dart';
 import '../services/hint_tips.dart';
 import '../widgets/word_comic.dart';
 import '../services/word_help.dart';
+import '../services/kokugo_hints9.dart';
+import '../widgets/word_scene.dart';
 import 'reward_screen.dart';
 
 // (+ 'erabu': あう ことばを えらぼう -- cung la chon 1 trong 3, nhung chon bang ア・イ・ウ va co nut 📖 giai thich tu)
@@ -82,13 +84,121 @@ class _KokugoShijiScreenState extends State<KokugoShijiScreen> {
     _snack(KokugoEngine.withWrong(KokugoEngine.wrongMessage(_erabu ? 'erabu' : 'shiji', lang), bad, lang));
   }
 
+  String _t(String lang, String ja, String en, String vi) => lang == 'ja' ? ja : (lang == 'en' ? en : vi);
+
+  // 小1後期9の「ことばの いみ」「どちらにも つながる 文」: その もんだい せんようの ヒント
+  bool get _custom => S9Hint.has(widget.lesson.id);
+
+  String _sentence(int i) => _items[i].parts.where((p) => !p.blank).map((p) => p.text).join().trim();
+
+  Future<int?> _pickQuestion(String lang, String title) {
+    return showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(title, style: const TextStyle(fontSize: 18)),
+        children: [
+          for (var i = 0; i < _items.length; i++)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, i),
+              child: Text(
+                '${_items[i].label}  ${S9Hint.of(widget.lesson.id, i)?.pickLabel ?? _sentence(i)}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 17),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sentenceBox(int i) => Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(color: const Color(0xFFE3F2FD), borderRadius: BorderRadius.circular(10)),
+        child: Text('${_items[i].label}  ${_sentence(i)}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, height: 1.5)),
+      );
+
+  Future<void> _customHint(HintOption opt, String lang, RewardService rs) async {
+    final id = widget.lesson.id;
+    if (!opt.reveal) {
+      final i = await _pickQuestion(lang, _t(lang, 'どの もんだいの ヒントを みる？', 'Which question do you want a hint for?', 'Con muốn xem gợi ý câu nào?'));
+      if (i == null || !mounted) return;
+      final h = S9Hint.of(id, i);
+      HintLadder.tipSeen = true;
+      showDialog(
+        context: context,
+        builder: (_) => KidHintDialog(lang: lang, text: h?.think[lang] ?? h?.think['ja'] ?? '', extra: _sentenceBox(i)),
+      );
+      return;
+    }
+    if (opt.anim) {
+      final i = await _pickQuestion(lang, _t(lang, 'どの もんだいを うごかして みる？', 'Which question do you want to watch?', 'Con muốn xem hình động câu nào?'));
+      if (i == null || !mounted) return;
+      final h = S9Hint.of(id, i);
+      if (h == null) return;
+      final okAnim = await HintLadder.commit(rs, opt);
+      if (!okAnim || !mounted) return;
+      if (h.scene != null) {
+        showDialog(context: context, builder: (_) => WordSceneDialog(lang: lang, word: h.word, sceneKey: h.scene!));
+      } else {
+        showDialog(context: context, builder: (_) => TsunagiTestDialog(lang: lang, tails: h.tails, tests: h.tests));
+      }
+      return;
+    }
+    // いちぶ みる: まだ できて いない もんだいの まちがいの こたえを 1つ けす
+    var target = -1;
+    for (var i = 0; i < _items.length; i++) {
+      if (_sel[i] < 0 || _opts(i)[_sel[i]] != _answer(i)) {
+        target = i;
+        break;
+      }
+    }
+    if (target < 0) {
+      _snack(_t(lang, 'ぜんぶ あっているよ！', 'All correct!', 'Đúng hết rồi!'));
+      return;
+    }
+    final ok = await HintLadder.commit(rs, opt);
+    if (!ok || !mounted) return;
+    final o = _opts(target);
+    final wrongs = [for (var k = 0; k < o.length; k++) if (o[k] != _answer(target) && !_gone[target].contains(k)) k];
+    int? crossed;
+    setState(() {
+      if (wrongs.length > 1 || (wrongs.isNotEmpty && _sel[target] == wrongs.first)) {
+        crossed = wrongs.first;
+        _gone[target].add(wrongs.first);
+        if (_sel[target] == wrongs.first) _sel[target] = -1;
+      }
+    });
+    if (!mounted) return;
+    final h = S9Hint.of(id, target);
+    final lines = <String>[h?.think[lang] ?? h?.think['ja'] ?? ''];
+    if (crossed != null && h != null) {
+      for (final tt in h.tests) {
+        if (tt.opt == o[crossed!]) {
+          lines.add('「${tt.opt}」 → ${tt.why[lang] ?? tt.why['ja'] ?? ''}');
+        }
+      }
+    }
+    lines.add(_t(lang, '（まちがいの こたえを 1つ けしたよ）', '(One wrong choice has been crossed out.)', '(Một đáp án sai đã bị gạch bỏ.)'));
+    showDialog(
+      context: context,
+      builder: (_) => KidHintDialog(lang: lang, text: lines.join('\n'), extra: _sentenceBox(target)),
+    );
+  }
+
   // Goi y: loai bo 1 lua chon sai cua cau dau tien chua dung + chi cach tim
   void _onHint() {
     final rs = context.read<RewardService>();
     final lang = context.read<LocaleService>().lang;
     showDialog(
       context: context,
-      builder: (_) => HintDialog(onSelect: (opt) async {
+      builder: (_) => HintDialog(animatable: _custom, onSelect: (opt) async {
+        if (_custom) {
+          await _customHint(opt, lang, rs);
+          return;
+        }
         if (!opt.reveal) {
           HintTips.show(context, context.read<LocaleService>().lang, 'shiji');
           return;
@@ -198,7 +308,7 @@ class _KokugoShijiScreenState extends State<KokugoShijiScreen> {
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             _ToolBtn(icon: Icons.refresh, label: 'リセット', color: Colors.red, onTap: _onReset),
             HintGate(child: _ToolBtn(icon: Icons.lightbulb, label: 'ヒント', color: Colors.amber, onTap: _onHint)),
-            if (_erabu)
+            if (_erabu && _items.first.extra['noHelp'] != true)
               _ToolBtn(
                   icon: Icons.menu_book,
                   label: 'いみ',
@@ -227,7 +337,7 @@ class _KokugoShijiScreenState extends State<KokugoShijiScreen> {
   Widget _item(int i) {
     final it = _items[i];
     final opts = _opts(i);
-    final circ = _erabu ? const ['ア', 'イ', 'ウ', 'エ', 'オ'] : const ['①', '②', '③', '④', '⑤'];
+    final circ = _erabu ? const ['ア', 'イ', 'ウ', 'エ', 'オ', 'カ'] : const ['①', '②', '③', '④', '⑤', '⑥'];
     final spans = <InlineSpan>[];
     for (final p in it.parts) {
       if (p.blank) continue;

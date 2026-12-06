@@ -319,6 +319,11 @@ class _KokugoGameScreenState extends State<KokugoGameScreen> {
     final children = <Widget>[];
     for (var pi = 0; pi < it.parts.length; pi++) {
       final part = it.parts[pi];
+      if (!part.blank && part.text == '\n') {
+        // ぎょうを かえる めじるし
+        children.add(const SizedBox(width: double.infinity, height: 6));
+        continue;
+      }
       if (!part.blank) {
         children.add(Padding(
           padding: EdgeInsets.only(bottom: box / 2 - 12, left: 2, right: 2),

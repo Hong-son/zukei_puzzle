@@ -14,6 +14,8 @@ import 'fold_category_screen.dart';
 import 'calc_category_screen.dart';
 import 'flip_category_screen.dart';
 import 'logic_category_screen.dart';
+import 'step9_screen.dart';
+import '../services/step9.dart';
 
 // Man hinh cap 2: danh sach cac dang bai cua mot mon (sansu hoac kokugo).
 class SubjectScreen extends StatelessWidget {
@@ -160,6 +162,8 @@ class SubjectScreen extends StatelessWidget {
         return FoldCategoryScreen(category: cat);
       case 'view':
         return ViewMenuScreen(category: cat);
+      case 'step9m':
+        return const Step9ListScreen(subject: 'sansu', onlyCustom: true);
       default:
         return CategoryScreen(category: cat);
     }
@@ -170,6 +174,18 @@ class SubjectScreen extends StatelessWidget {
     final stars = context.watch<RewardService>().totalStars;
     final lang = context.watch<LocaleService>().lang;
     final list = categories.where((c) => c['subject'] == subject).toList();
+    // 小1後期9を クリアした あと: つみ木・しき の もんだいが ここに くわわる
+    if (Step9.graduated && subject == 'sansu') {
+      list.add(const {
+        'id': 'step9m',
+        'icon': '📦',
+        'name': {'ja': 'つみ木・しき', 'en': 'Blocks & Equations', 'vi': 'Khối gỗ & phép tính'},
+        'desc': {'ja': 'つみ木を つんだ かたち・しきを かんせい', 'en': 'Stacked blocks, complete the equations', 'vi': 'Khối gỗ xếp chồng, hoàn thành phép tính'},
+        'color': Color(0xFF8D6E63),
+        'mode': 'step9m',
+        'subject': 'sansu',
+      });
+    }
     final name = (info['name'] as Map<String, String>)[lang] ?? '';
     final color = info['color'] as Color;
 

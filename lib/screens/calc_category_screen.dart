@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../services/locale_service.dart';
 import '../services/progress_service.dart';
 import '../services/challenge.dart';
+import '../services/step9.dart';
 import '../services/calc_engine.dart';
 import '../models/calc_lesson.dart';
 import 'calc_game_screen.dart';
@@ -55,7 +56,7 @@ class CalcCategoryScreen extends StatelessWidget {
     final catName = (category['name'] as Map<String, String>)[lang] ?? '';
     final color = category['color'] as Color;
     final doneLabel = lang == 'ja' ? 'かいクリア' : lang == 'en' ? 'times cleared' : 'lần hoàn thành';
-    final lessons = [...samples, ...progress.generatedCalcs];
+    final lessons = [...samples, ...Step9.graduatedCalcs, ...progress.generatedCalcs];
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9C4),

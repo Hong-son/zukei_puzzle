@@ -2,7 +2,10 @@
 class CalcItem {
   final String text; // phep tinh, chua dung 1 dau □
   final int answer; // so can dien vao □
-  const CalcItem(this.text, this.answer);
+  // この もんだい せんようの ヒント (ja/en/vi。\n で ステップを わける)。なければ ふつうの ノート。
+  final Map<String, String>? hint;
+  final String? visual; // ヒントに そえる ず ('hs1'〜'hs4')
+  const CalcItem(this.text, this.answer, {this.hint, this.visual});
 
   Map<String, dynamic> toJson() => {'t': text, 'a': answer};
 

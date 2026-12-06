@@ -17,6 +17,7 @@ import 'kokugo_shiji_screen.dart';
 import 'kokugo_kakijun_screen.dart';
 import 'kokugo_shugo_screen.dart';
 import 'kokugo_dokkai_screen.dart';
+import 'kokugo_kanjipair_screen.dart';
 
 class KokugoCategoryScreen extends StatelessWidget {
   final Map<String, dynamic> category;
@@ -48,7 +49,9 @@ class KokugoCategoryScreen extends StatelessWidget {
         onPressed: () {
           // chon ngau nhien 1 dang trong nhom (moi dang chi giu 1 bai tu sinh)
           final rnd = Random();
-          final kd = kinds[rnd.nextInt(kinds.length)];
+          final genKinds = kinds.where((k) => KokugoEngine.kinds.contains(k)).toList();
+          if (genKinds.isEmpty) return;
+          final kd = genKinds[rnd.nextInt(genKinds.length)];
           progress.addGeneratedKokugo(KokugoEngine.generate(kd, level: 1 + rnd.nextInt(3)));
         },
         backgroundColor: color,
@@ -94,6 +97,7 @@ class KokugoCategoryScreen extends StatelessWidget {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) {
+                      if (lesson.kind == 'kanjipair') return KokugoKanjiPairScreen(lesson: lesson);
                       if (lesson.kind == 'dokkai') return KokugoDokkaiScreen(lesson: lesson);
                       if (lesson.kind == 'hitsujun') return KokugoStrokeScreen(lesson: lesson);
                       if (lesson.kind == 'hantai') return KokugoHantaiScreen(lesson: lesson);

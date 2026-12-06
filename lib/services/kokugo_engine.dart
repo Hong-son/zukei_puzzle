@@ -2,6 +2,7 @@ import 'dart:math';
 import '../models/kokugo_lesson.dart';
 import 'stroke_data.dart';
 import 'dokkai_data.dart';
+import 'step9.dart';
 
 // Bai 国語 (lop 1): viet chu Han (kaki) va viet cach doc (yomi).
 // Kho tu vung va cau vi du do ta tu soan.
@@ -1178,6 +1179,12 @@ class KokugoEngine {
     'もうしわけない': ['もうしわけない', 'もうしわけなく', 'もうしわけなかった', 'もうしわけ'],
     'かんちがい': ['かんちがい'],
     'うしろめたい': ['うしろめたい', 'うしろめたく', 'うしろめたかった'],
+    'きたいする': ['きたいする', 'きたいして', 'きたいし', 'きたいした', 'きたい', '期待'],
+    'チャンス': ['チャンス', 'ちゃんす'],
+    'たっせいかん': ['たっせいかん', '達成感'],
+    'ピアノ': ['ピアノ', 'ぴあの'],
+    'かんどう': ['かんどう', 'かんどうした', 'かんどうして', 'かんどうする', '感動'],
+    'えいが': ['えいが', '映画'],
     'たからもの': ['たからもの'],
     'ふまん': ['ふまん'],
     'うわさ': ['うわさ'],
@@ -1282,6 +1289,12 @@ class KokugoEngine {
     'はらが たつ': {'ja': 'いやな ことが あって、おこりたく なる こと。', 'en': 'To get angry; feeling mad because of something unpleasant.', 'vi': 'Nổi giận, tức vì chuyện khó chịu.'},
     'たいせつな': {'ja': 'とても だいじで、おろそかに できない こと。', 'en': 'Very important; something you must treat with care.', 'vi': 'Quan trọng, quý giá, không thể xem nhẹ.'},
     'みつかる': {'ja': 'さがして いた ものが 見つけられる こと。かくれていた ものが 見られて しまう ことも いうよ。', 'en': 'To be found; something you were looking for turns up.', 'vi': 'Được tìm thấy; thứ đang tìm đã xuất hiện.'},
+    'きたいする': {'ja': 'うまく いくと いいなと、いい ことを まって いる こと。', 'en': 'To look forward to something and hope it goes well.', 'vi': 'Mong đợi, hy vọng điều tốt đẹp sẽ xảy ra.'},
+    'チャンス': {'ja': 'うまく いく かもしれない、ちょうど よい とき。', 'en': 'A good moment when things may go well.', 'vi': 'Cơ hội, thời điểm thuận lợi để làm tốt việc gì.'},
+    'たっせいかん': {'ja': 'がんばって やりとげた ときの、うれしい きもち。', 'en': 'The happy feeling of having worked hard and finished something.', 'vi': 'Cảm giác vui sướng khi đã cố gắng và hoàn thành việc gì.'},
+    'ピアノ': {'ja': 'けんばんを ゆびで おして ならす がっき。', 'en': 'A musical instrument played by pressing keys.', 'vi': 'Đàn piano, nhạc cụ chơi bằng cách bấm phím.'},
+    'かんどう': {'ja': 'すばらしい ものに ふれて、こころが つよく うごく こと。', 'en': 'Being deeply moved by something wonderful.', 'vi': 'Cảm động, xúc động mạnh trước điều tuyệt vời.'},
+    'えいが': {'ja': 'おおきな スクリーンに うつして 見せる、うごく ものがたりや えいぞう。', 'en': 'A movie shown on a big screen.', 'vi': 'Phim chiếu trên màn ảnh lớn.'},
   };
 
   static String bunMeaning(String w, String lang) => _bunMeaning[w]?[lang] ?? '';
@@ -1351,6 +1364,322 @@ class KokugoEngine {
     ['きょうの いしょうは', 'はなやかだ', '。', 4],
     ['くつしたが 左右で', 'ちぐはぐだ', '。', 0],
   ];
+  // =====================================================================
+  // 小1後期9 (ウィークリーステップ こくご 後期9) の もんだい
+  // ふだんは「小1後期9」から だけ ひらく。ぜんぶ クリアしたら samples(kind) にも くわわる。
+  // =====================================================================
+  static List<KokugoLesson>? _s9cache;
+
+  static const List<String> _s9MeaningOpts = [
+    'ねがいを かなえて くれる ように しつこく たのむ。',
+    'よわい ものを ほかの ものから まもり、たすける。',
+    'ことわる。うけ入れない。',
+    'やさしく、大せつにする。',
+    'とりのぞく。へらす。',
+    'さからう。',
+  ];
+
+  static const List<List<dynamic>> _s9MeaningBook = [
+    ['ははに しかられた おとうとを あにが ', 'かばう', '。', 1],
+    ['お年よりを ', 'いたわる', ' 気もちを わすれては いけない。', 3],
+    ['ケーキが たべたいと ははに ', 'せがむ', '。', 0],
+    ['けらいが 王さまに ', 'そむく', '。', 5],
+    ['ともだちからの たのみを ', 'こばむ', '。', 2],
+    ['と中の 文しょうを ', 'はぶく', '。', 4],
+  ];
+
+  // [前の 文, [こたえの えらびし 3つ (さいしょが せいかい)], あとの 2つの 文]
+  static const List<List<dynamic>> _s9Tsunagi = [
+    [
+      ['ころんで ひざを すりむいて、とても いたかった。', 'ころんだけれど、ぜんぜん いたくなかった。', 'ごはんを たくさん たべて、おなかが いっぱいだった。'],
+      'でも、なかなかった。',
+      'だから、大きな こえで ないた。',
+    ],
+    [
+      ['サッカーは すきだ。', 'サッカーは きらいだ。', 'ひるごはんを たべた。'],
+      'でも、はしるのは きらいだ。',
+      'だから、れんしゅうを する。',
+    ],
+    [
+      ['かぜを ひいた。', 'てんきが よかった。', 'おべんとうを わすれた。'],
+      'でも、えん足に いった。',
+      'だから、いえで ねていた。',
+    ],
+    [
+      ['ボールを けって あそんで いて、花びんを わって しまった。', 'わたしは さわって いないのに、花びんが われて いた。', 'ともだちが ボールを なげて、花びんを わって しまった。'],
+      'でも、正じきに いい出せなかった。',
+      'だから、「ごめんなさい。」と いった。',
+    ],
+  ];
+
+  static const List<List<dynamic>> _s9BunBook = [
+    ['うしろめたい', 'やくそく', ['やくそくを やぶって しまい、うしろめたい きもちだった。', 'やくそくを わすれて、うしろめたく なった。']],
+    ['きたいする', 'チャンス', ['つぎの チャンスに きたいして います。', 'チャンスを いかせると きたいしている。']],
+    ['たっせいかん', 'ピアノ', ['ピアノを さいごまで ひけて、たっせいかんを あじわった。', 'ピアノの れんしゅうの あとで たっせいかんが あった。']],
+    ['かんどう', 'えいが', ['えいがを 見て、とても かんどうした。', 'かんどうした えいがを もういちど 見たい。']],
+  ];
+
+  // 2つの かん字で できる じゅくご (ひょうの かん字だけで つくれる もの)
+  static const Map<String, String> _s9PairWords = {
+    '先生': 'せんせい', '学校': 'がっこう', '人口': 'じんこう', '本人': 'ほんにん', '手本': 'てほん',
+    '見本': 'みほん', '手足': 'てあし', '草花': 'くさばな', '花見': 'はなみ', '休学': 'きゅうがく',
+    '女王': 'じょおう', '王子': 'おうじ', '女子': 'じょし', '土手': 'どて', '下校': 'げこう',
+    '下見': 'したみ', '草木': 'くさき', '見学': 'けんがく', '学生': 'がくせい', '人生': 'じんせい',
+    '目下': 'めした', '先人': 'せんじん', '先手': 'せんて', '休校': 'きゅうこう', '目先': 'めさき',
+    '人目': 'ひとめ', '生花': 'せいか', '土足': 'どそく', '足下': 'あしもと', '人手': 'ひとで',
+    '手口': 'てぐち', '花木': 'かぼく', '木目': 'もくめ', '生木': 'なまき', '下草': 'したくさ',
+    '草本': 'そうほん', '王女': 'おうじょ', '本校': 'ほんこう', '足先': 'あしさき', '手先': 'てさき',
+    '土木': 'どぼく', '口先': 'くちさき', '子女': 'しじょ', '下手': 'へた', '女手': 'おんなで',
+    '生足': 'なまあし',
+  };
+
+  static const List<String> _s9PairGrid = [
+    '生', '木', '王', '花',
+    '人', '本', '見', '校',
+    '先', '子', '口', '手',
+    '学', '足', '草', '目',
+    '休', '下', '女', '土',
+  ];
+
+  static Map<String, String> _s9Title(String ja, String en, String vi) => {'ja': ja, 'en': en, 'vi': vi};
+
+  // [ぶんの まえ, ――せんの ぶぶん, だれの 気もち, さいしょの 1もじ, ますに かく ところ, あと]
+  static const List<List<String>> _s9Feel = [
+    [
+      'ぼくは、おとうとが大せつにとっていたチョコレートをこっそりたべた。おとうとがそれをさがしているのを見て、',
+      'ぼくはむねがちくっとした。',
+      'ぼく',
+      'う',
+      'しろめたい',
+      '',
+    ],
+    [
+      'せきがえをしたら、なかよくなりたかった子のとなりのせきになった。',
+      'わたしはチャンスだとおもって、こころの中でガッツポーズをした。',
+      'わたし',
+      'き',
+      'たい',
+      'する',
+    ],
+    [
+      '先生が出したさんすうのもんだいがむずかしくて、ぼくはまい日かんがえた。こたえがわかったとき、',
+      'おもわず「やった！」とさけんだ。',
+      'ぼく',
+      'た',
+      'っせいかん',
+      'をえる',
+    ],
+    [
+      'わたしは、はじめてげきを見にいった。まずしいくらしから、みんなで力《ちから》をあわせていくものがたりに、むねがジーンとして、',
+      'なみだがあふれた。',
+      'わたし',
+      'か',
+      'んどう',
+      'する',
+    ],
+  ];
+
+  static KokugoItem _s9FeelItem(int no, List<String> f) {
+    return KokugoItem(label: _circ[no], parts: [
+      _t(f[0]),
+      KokugoPart(f[1], underline: true),
+      _t('\n'),
+      _t('（${f[2]}の 気もち）'),
+      _t(f[3]),
+      KokugoPart(f[4], blank: true),
+      if (f[5].isNotEmpty) _t(f[5]),
+    ]);
+  }
+
+  static List<KokugoLesson> step9() {
+    final c = _s9cache;
+    if (c != null) return c;
+    final kakiQ = {
+      'ja': 'かたかなを かん字に なおして、おくりがなも ひらがなで かきましょう。（1ます 1もじ）',
+      'en': 'Change the katakana into kanji and write the okurigana in hiragana too (one character per box).',
+      'vi': 'Đổi katakana thành chữ Hán và viết cả okurigana bằng hiragana (mỗi ô một chữ).',
+    };
+    final yomiQ = {
+      'ja': '――せんの かん字の よみを、（　）に ひらがなで かきましょう。',
+      'en': 'Write the reading of each underlined kanji in hiragana.',
+      'vi': 'Viết cách đọc hiragana của chữ Hán gạch chân vào ngoặc.',
+    };
+    KokugoItem yi(String label, List<KokugoPart> parts) => KokugoItem(label: label, parts: parts);
+    final out = <KokugoLesson>[
+      KokugoLesson(
+        id: 'S9K01',
+        title: _s9Title('かん字を かこう（おくりがな） ①〜③', 'Write the Kanji (okurigana) 1-3', 'Viết chữ Hán (okurigana) ①〜③'),
+        question: kakiQ,
+        kind: 'kaki',
+        difficulty: 2,
+        items: [
+          _kakiItem(0, '川を', '下る', 'クダ|ル', '。'),
+          _kakiItem(1, '川を', '上る', 'ノボ|ル', '。'),
+          _kakiItem(2, '', '出入り', 'デ|ハイ|リ', 'する。'),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S9K02',
+        title: _s9Title('かん字を かこう（おくりがな） ④〜⑥', 'Write the Kanji (okurigana) 4-6', 'Viết chữ Hán (okurigana) ④〜⑥'),
+        question: kakiQ,
+        kind: 'kaki',
+        difficulty: 2,
+        items: [
+          _kakiItem(3, '', '小さい', 'チイ|サ|イ', '手。'),
+          _kakiItem(4, 'つよく', '生きる', 'イ|キ|ル', '。'),
+          _kakiItem(5, 'はが', '生える', 'ハ|エ|ル', '。'),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S9K03',
+        title: _s9Title('かん字を かこう（おくりがな） ⑦〜⑨', 'Write the Kanji (okurigana) 7-9', 'Viết chữ Hán (okurigana) ⑦〜⑨'),
+        question: kakiQ,
+        kind: 'kaki',
+        difficulty: 2,
+        items: [
+          _kakiItem(6, '', '文字', 'モ|ジ', 'を かく。'),
+          _kakiItem(7, '', '右', 'ウ', 'せつする。'),
+          _kakiItem(8, '', '先', 'セン', 'とうを あるく。'),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S9K04',
+        title: _s9Title('かん字の よみ ①', 'Kanji Readings 1', 'Cách đọc chữ Hán ①'),
+        question: yomiQ,
+        kind: 'yomi',
+        difficulty: 2,
+        items: [
+          yi('①ア', [_y('年', ['とし']), _t('こしそば')]),
+          yi('①イ', [_t('一'), _y('年', ['ねん']), _t('生')]),
+          yi('①ウ', [_t('さく'), _y('年', ['ねん'])]),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S9K05',
+        title: _s9Title('かん字の よみ ②', 'Kanji Readings 2', 'Cách đọc chữ Hán ②'),
+        question: yomiQ,
+        kind: 'yomi',
+        difficulty: 2,
+        items: [
+          yi('②ア', [_y('上', ['うわ']), _t('ばきを はく。')]),
+          yi('②イ-1', [_y('上', ['うえ']), _t('に 上がる。')]),
+          yi('②イ-2', [_t('上に '), _y('上', ['あ']), _t('がる。')]),
+          yi('②ウ', [_t('気おんが'), _y('上', ['じょう']), _t('しょうする。')]),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S9K06',
+        title: _s9Title('かん字の よみ ③', 'Kanji Readings 3', 'Cách đọc chữ Hán ③'),
+        question: yomiQ,
+        kind: 'yomi',
+        difficulty: 2,
+        items: [
+          yi('③ア', [_y('左', ['ひだり']), _t('きき')]),
+          yi('③イ', [_y('左', ['さ']), _t('せつする。')]),
+          yi('③ウ', [_y('左', ['ひだり']), _t('手')]),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S9K07',
+        title: _s9Title('かん字で じゅくごを つくろう', 'Make Words from Kanji', 'Ghép chữ Hán thành từ'),
+        question: {
+          'ja': 'ひょうの かん字を 2つ くみあわせて、じゅくごを 10こ いじょう つくりましょう。',
+          'en': 'Combine two kanji from the table to make at least 10 words.',
+          'vi': 'Ghép 2 chữ Hán trong bảng để tạo ít nhất 10 từ ghép.',
+        },
+        kind: 'kanjipair',
+        difficulty: 2,
+        items: [
+          KokugoItem(label: '①', parts: [KokugoPart('')], extra: {
+            'grid': _s9PairGrid,
+            'cols': 4,
+            'need': 10,
+            'words': _s9PairWords,
+          }),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S9K08',
+        title: _s9Title('ことばの いみ', 'Word Meanings', 'Nghĩa của từ'),
+        question: {
+          'ja': 'つぎの ――せんの ことばの いみを、ア〜カから えらびましょう。',
+          'en': 'Choose the meaning (ア-カ) of each underlined word.',
+          'vi': 'Chọn nghĩa (ア〜カ) của từ gạch chân.',
+        },
+        kind: 'erabu',
+        difficulty: 2,
+        items: [
+          for (var i = 0; i < _s9MeaningBook.length; i++)
+            _shijiItem('(${i + 1})', _s9MeaningBook[i][0] as String, _s9MeaningBook[i][1] as String,
+                _s9MeaningBook[i][2] as String, _s9MeaningOpts, _s9MeaningBook[i][3] as int),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S9K09',
+        title: _s9Title('どちらにも つながる 文', 'A Sentence that Fits Both', 'Câu nối được với cả hai'),
+        question: {
+          'ja': '下の どちらの 文にも つながるように、（　）に 入る 文を えらびましょう。',
+          'en': 'Choose the sentence for the blank that connects to both sentences below.',
+          'vi': 'Chọn câu điền vào ngoặc sao cho nối được với cả hai câu bên dưới.',
+        },
+        kind: 'erabu',
+        difficulty: 3,
+        items: [
+          for (var i = 0; i < _s9Tsunagi.length; i++)
+            KokugoItem(
+              label: '(${i + 1})',
+              parts: [
+                KokugoPart('（　　　　　　　　）', underline: true),
+                KokugoPart('\n　↳ ${_s9Tsunagi[i][1]}\n　↳ ${_s9Tsunagi[i][2]}'),
+                KokugoPart('', blank: true, reads: [(_s9Tsunagi[i][0] as List).first as String]),
+              ],
+              extra: {'opts': _s9TsunagiOpts(i), 'noHelp': true},
+            ),
+        ],
+      ),
+      for (var n = 0; n < 2; n++)
+        KokugoLesson(
+          id: 'S9K${(10 + n).toString().padLeft(2, '0')}',
+          title: _s9Title('ことばを つかって 文を つくろう ${n + 1}', 'Write a Sentence with the Words ${n + 1}',
+              'Đặt câu với từ cho sẵn ${n + 1}'),
+          question: questionFor('bunsaku'),
+          kind: 'bunsaku',
+          difficulty: 3,
+          items: [
+            for (var i = 0; i < 2; i++)
+              _bunItem('(${n * 2 + i + 1})', _s9BunBook[n * 2 + i][0] as String, _s9BunBook[n * 2 + i][1] as String,
+                  (_s9BunBook[n * 2 + i][2] as List).cast<String>()),
+          ],
+        ),
+      // ことばを ふやそう: ──せんの ときの 気もちを ひらがなで かく (さいしょの 1もじは かいて ある)
+      for (var n = 0; n < 2; n++)
+        KokugoLesson(
+          id: 'S9K${12 + n}',
+          title: _s9Title('ことばを ふやそう ${n + 1}', 'Grow Your Words ${n + 1}', 'Mở rộng từ vựng ${n + 1}'),
+          question: {
+            'ja': 'つぎの 文を よんで、――せんの ときの 気もちを かんがえましょう。こたえは、□の 中に ひらがなを 一文字ずつ 入れて かんせいさせましょう。',
+            'en': 'Read the sentence and think about the feeling at the underlined part. Write one hiragana in each box to complete the word.',
+            'vi': 'Đọc câu và nghĩ xem cảm xúc ở chỗ gạch chân là gì. Viết mỗi ô một chữ hiragana để hoàn thành từ.',
+          },
+          kind: 'kaki',
+          difficulty: 3,
+          items: [
+            for (var i = 0; i < 2; i++)
+              _s9FeelItem(n * 2 + i, _s9Feel[n * 2 + i]),
+          ],
+        ),
+    ];
+    _s9cache = out;
+    return out;
+  }
+
+  // えらびしを ならべかえる (こたえが いつも ア に ならないように、もんだいごとに ずらす)
+  static List<String> _s9TsunagiOpts(int i) {
+    final l = [for (final s in (_s9Tsunagi[i][0] as List)) s as String];
+    final shift = (i + 1) % l.length; // 0..2
+    return [...l.sublist(shift), ...l.sublist(0, shift)];
+  }
+
   static List<KokugoLesson>? _cache;
 
   static List<KokugoLesson> samples(String kind) {
@@ -2187,7 +2516,11 @@ class KokugoEngine {
     }
     return [
       for (final s in all)
-        if (s.kind == kind) s
+        if (s.kind == kind) s,
+      // 小1後期9を ぜんぶ クリアしたら、ふつうの 国語の カテゴリーに くわわる
+      if (Step9.graduated)
+        for (final s in step9())
+          if (s.kind == kind) s,
     ];
   }
 

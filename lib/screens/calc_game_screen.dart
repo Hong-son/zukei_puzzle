@@ -176,6 +176,28 @@ class _CalcGameScreenState extends State<CalcGameScreen> {
   // ノート (ひっさんの わく + ゆびで かける ばしょ)
   void _showNote(int i, String lang) {
     final raw = _plain(_items[i].text);
+    final custom = _items[i].hint;
+    if (custom != null) {
+      showDialog(
+        context: context,
+        builder: (_) => KidHintDialog(
+          lang: lang,
+          text: custom[lang] ?? custom['ja'] ?? '',
+          extra: Column(children: [
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: const Color(0xFFE3F2FD), borderRadius: BorderRadius.circular(10)),
+              child: Text('(${i + 1})  $raw', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, height: 1.5)),
+            ),
+            if (_items[i].visual != null) _HsVisual(kind: _items[i].visual!),
+          ]),
+          pinned: ScratchPad(lang: lang),
+        ),
+      );
+      return;
+    }
     final text = raw.replaceAll(' ', '');
     String t(String ja, String en, String vi) => lang == 'ja' ? ja : (lang == 'en' ? en : vi);
     String body;
@@ -413,6 +435,122 @@ class _ToolBtn extends StatelessWidget {
           Text(label, style: TextStyle(fontSize: 10, color: color)),
         ]),
       ),
+    );
+  }
+}
+
+
+// ♥★の もんだい (えにかずを 入れよう) の ヒントの ず
+class _HsVisual extends StatelessWidget {
+  final String kind; // hs1〜hs4
+  const _HsVisual({required this.kind});
+
+  static const _pink = Color(0xFFE91E63);
+  static const _gold = Color(0xFFFBC02D);
+
+  Widget _chip(String sym, {Color? bg}) {
+    final c = sym == '♥' ? _pink : _gold;
+    return Container(
+      width: 38,
+      height: 38,
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: bg ?? Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: c, width: 2)),
+      child: Text(sym, style: TextStyle(fontSize: 22, color: c, fontWeight: FontWeight.w900)),
+    );
+  }
+
+  // ♥★ の ペア (わく つき)
+  Widget _pair(String label) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF3E0),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.orange, width: 2),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(mainAxisSize: MainAxisSize.min, children: [_chip('♥'), _chip('★')]),
+        Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE65100))),
+      ]),
+    );
+  }
+
+  Widget _eqLine(List<Widget> kids, String tail) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      runSpacing: 4,
+      children: [
+        ...kids,
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text(tail, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+        ),
+      ],
+    );
+  }
+
+  Widget _note(String s) =>
+      Padding(padding: const EdgeInsets.only(top: 6, bottom: 2), child: Text(s, style: const TextStyle(fontSize: 14, color: Colors.black54)));
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = context.read<LocaleService>().lang;
+    String t(String ja, String en, String vi) => lang == 'ja' ? ja : (lang == 'en' ? en : vi);
+    final kids = <Widget>[];
+    switch (kind) {
+      case 'hs1':
+        kids.addAll([
+          _note(t('もとの しき', 'Original', 'Phép tính gốc')),
+          _eqLine([_chip('♥'), _chip('♥'), _chip('★'), _chip('★')], '＝16'),
+          const Text('⬇', style: TextStyle(fontSize: 22)),
+          _note(t('ならびかえた しき', 'Reordered', 'Sau khi đổi thứ tự')),
+          _eqLine([_chip('♥'), _chip('★'), _chip('♥'), _chip('★')], '＝ ？'),
+        ]);
+        break;
+      case 'hs2':
+        kids.addAll([
+          _note(t('ペアで 見ると…', 'As pairs…', 'Nhìn theo cặp…')),
+          _eqLine([_pair('？'), const Text('＋', style: TextStyle(fontSize: 22)), _pair('？')], '＝16'),
+          _note(t('おなじ かず ＋ おなじ かず ＝ 16', 'same number + same number = 16', 'số giống nhau + số giống nhau = 16')),
+          _eqLine([_chip('♥'), const Text('＋', style: TextStyle(fontSize: 22)), _chip('★')], '＝ ？'),
+        ]);
+        break;
+      case 'hs3':
+        kids.addAll([
+          _eqLine([
+            _pair('？'),
+            const Text('＋', style: TextStyle(fontSize: 22)),
+            _pair('？'),
+            const Text('＋', style: TextStyle(fontSize: 22)),
+            _pair('？'),
+          ], '＝ □'),
+          _note(t('3つの ペアは ぜんぶ おなじ かず', 'All three pairs are the same number', 'Cả ba cặp đều là cùng một số')),
+        ]);
+        break;
+      default:
+        kids.addAll([
+          _eqLine([_pair('？')], ''),
+          _eqLine([
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: _pink, width: 2)),
+              child: const Text('♥＝5', style: TextStyle(fontSize: 20, color: _pink, fontWeight: FontWeight.w900)),
+            ),
+            const Text(' ＋ ', style: TextStyle(fontSize: 22)),
+            _chip('★'),
+          ], '＝ ？'),
+          _note(t('5 ＋ ★ ＝ ♥＋★ の かず', '5 + ★ = value of ♥+★', '5 + ★ = giá trị của ♥+★')),
+        ]);
+    }
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: const Color(0xFFFFFDE7), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFFE082), width: 2)),
+      child: Column(children: kids),
     );
   }
 }

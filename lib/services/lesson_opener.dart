@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'progress_service.dart';
 import 'kokugo_engine.dart';
+import 'step9.dart';
 import 'view_engine.dart';
 import '../models/dice_lesson.dart';
 import '../models/net_lesson.dart';
@@ -57,6 +58,7 @@ import '../screens/kokugo_shiji_screen.dart';
 import '../screens/kokugo_kakijun_screen.dart';
 import '../screens/kokugo_shugo_screen.dart';
 import '../screens/kokugo_dokkai_screen.dart';
+import '../screens/kokugo_kanjipair_screen.dart';
 
 // 🌙 の もんだいを、アプリを ひらきなおした あとでも「ID」から すぐ ひらく。
 // (ぜんぶの もんだい = れいだい + じどう せいせい から さがす)
@@ -72,6 +74,8 @@ class LessonOpener {
   }
 
   static WidgetBuilder? _find(String id, ProgressService p) {
+    final s9 = Step9.byId(id);
+    if (s9 != null) return s9.builder;
     for (final l in CategoryScreen.samples) {
       if (l.id == id) return (_) => DrawOutlineGameScreen(lesson: l);
     }
@@ -185,8 +189,11 @@ class LessonOpener {
     return ShadowGameScreen(lesson: lesson);
   }
 
+  static Widget kokugoScreen(KokugoLesson lesson) => _kokugoScreen(lesson);
+
   static Widget _kokugoScreen(KokugoLesson lesson) {
     final k = lesson.kind;
+    if (k == 'kanjipair') return KokugoKanjiPairScreen(lesson: lesson);
     if (k == 'dokkai') return KokugoDokkaiScreen(lesson: lesson);
     if (k == 'hitsujun') return KokugoStrokeScreen(lesson: lesson);
     if (k == 'hantai') return KokugoHantaiScreen(lesson: lesson);

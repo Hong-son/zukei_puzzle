@@ -14,7 +14,7 @@ class KokugoMenuScreen extends StatelessWidget {
   static const List<Map<String, dynamic>> kinds = [
     {
       'id': 'kaki',
-      'kinds': ['kaki', 'doon', 'doyomi'],
+      'kinds': ['kaki', 'doon', 'doyomi', 'kanjipair'],
       'icon': '✍️',
       'name': {'ja': 'かん字を かこう', 'en': 'Write the Kanji', 'vi': 'Viết chữ Hán'},
       'desc': {
