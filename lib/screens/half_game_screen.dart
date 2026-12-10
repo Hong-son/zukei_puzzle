@@ -10,6 +10,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/half_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../widgets/math_hint_widgets.dart';
 import '../services/hint_tips.dart';
 import 'reward_screen.dart';
 
@@ -102,6 +103,130 @@ class _HalfGameScreenState extends State<HalfGameScreen> {
     _snack(parts.join(' / '));
   }
 
+  // ---- かんがえかた ヒント (えらんだ ずの ますを かぞえる) ----
+  static bool _inPoly(List<List<int>> poly, double x, double y) {
+    var inside = false;
+    for (int i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      final xi = poly[i][0].toDouble(), yi = poly[i][1].toDouble();
+      final xj = poly[j][0].toDouble(), yj = poly[j][1].toDouble();
+      if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  // 16この ますごとの ぬった わりあい (0.0〜1.0)。
+  static List<double> _cellFill(List<List<List<int>>> fig) {
+    const k = 8;
+    final res = <double>[];
+    for (int r = 0; r < 4; r++) {
+      for (int c = 0; c < 4; c++) {
+        int hit = 0;
+        for (int a = 0; a < k; a++) {
+          for (int b = 0; b < k; b++) {
+            final x = c + (a + 0.5) / k + 0.00137;
+            final y = r + (b + 0.5) / k + 0.00291;
+            for (final poly in fig) {
+              if (_inPoly(poly, x, y)) {
+                hit++;
+                break;
+              }
+            }
+          }
+        }
+        res.add(hit / (k * k));
+      }
+    }
+    return res;
+  }
+
+  void _showFreeHint(String lang) {
+    final figs = widget.lesson.figures;
+    final truth = _truth;
+    if (_marked.length == truth.length && _marked.difference(truth).isEmpty) {
+      HintTips.show(context, lang, 'half');
+      return;
+    }
+    if (figs.length == 1) {
+      _openFreeHint(0, lang);
+      return;
+    }
+    showDialog(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(hintTr(lang, 'どの ずの ヒント？', 'Which pattern?', 'Gợi ý cho hình nào?')),
+        children: [
+          Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 10, children: [
+            for (int i = 0; i < figs.length; i++)
+              GestureDetector(
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openFreeHint(i, lang);
+                },
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  SizedBox(width: 80, height: 80, child: CustomPaint(painter: _FigPainter(figs[i], false))),
+                  Text('${i + 1}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                ]),
+              ),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  void _openFreeHint(int i, String lang) {
+    HintLadder.tipSeen = true;
+    final fig = widget.lesson.figures[i];
+    final fill = _cellFill(fig);
+    int full = 0, halfCut = 0, other = 0;
+    for (final f in fill) {
+      if (f >= 0.95) {
+        full++;
+      } else if (f >= 0.4 && f <= 0.6) {
+        halfCut++;
+      } else if (f > 0.05) {
+        other++;
+      }
+    }
+    final no = i + 1;
+    final lines = <String>[];
+    lines.add(hintTr(lang, 'ぜんたいは 4 × 4 = 16この ます。はんぶんは 16 ÷ 2 =「8」こ ぶん ぬって あれば ○だよ。',
+        'The whole square is 4 × 4 = 16 small squares. Half is 16 ÷ 2 = 「8」 squares coloured.',
+        'Cả hình vuông là 4 × 4 = 16 ô nhỏ. Một nửa là 16 ÷ 2 = 「8」 ô được tô.'));
+    lines.add(hintTr(lang, '$no ばんめの ずを ますで かぞえよう。（したの ずの 1や ½ が めじるし）',
+        'Let us count pattern $no by squares. (The 1 and ½ marks in the picture below help.)',
+        'Hãy đếm hình số $no theo từng ô. (Các dấu 1 và ½ trong hình bên dưới sẽ giúp.)'));
+    if (full > 0) {
+      lines.add(hintTr(lang, '① まるごと ぬった ます（みどりの「1」）: 「$full」こ。',
+          '1. Fully coloured squares (green 「1」): 「$full」.', '1. Ô tô kín (số 「1」 màu xanh lá): 「$full」 ô.'));
+    }
+    if (halfCut > 0) {
+      lines.add(hintTr(lang, '② ななめに はんぶん ぬった ます（あおの「½」）: 「$halfCut」こ。2こで 1ます ぶん だから「$halfCut ÷ 2」。',
+          '2. Squares coloured halfway along a diagonal (blue 「½」): 「$halfCut」. Two of them make one square: 「$halfCut ÷ 2」.',
+          '2. Ô tô một nửa theo đường chéo (số 「½」 màu xanh dương): 「$halfCut」 ô. Hai ô ghép thành một ô: 「$halfCut ÷ 2」.'));
+    }
+    if (other > 0) {
+      lines.add(hintTr(lang, '③ ほかに、すこしだけ ぬった ますが $other こ あるよ。ほかの ますと くっつけて 1ますに なおして みよう。',
+          '3. There are also $other squares that are only partly coloured in another way. Try combining them into whole squares.',
+          '3. Còn $other ô chỉ tô một phần theo kiểu khác. Hãy ghép chúng lại thành ô trọn.'));
+    }
+    final calc = [
+      if (full > 0) '$full',
+      if (halfCut > 0) '$halfCut ÷ 2',
+      if (other > 0) '…',
+    ].join(' + ');
+    lines.add(hintTr(lang, '「${calc.isEmpty ? '0' : calc}」を けいさん して「8」と くらべよう。',
+        'Calculate 「${calc.isEmpty ? '0' : calc}」 and compare with 「8」.', 'Tính 「${calc.isEmpty ? '0' : calc}」 rồi so sánh với 「8」.'));
+    lines.add(hintTr(lang, 'れい: まるごと 5こ と ななめ 6こ → 5 + 6 ÷ 2 = 8。8 だから はんぶん！',
+        'Example: 5 full squares and 6 half squares → 5 + 6 ÷ 2 = 8. It is 8, so it is half!',
+        'Ví dụ: 5 ô tô kín và 6 ô tô nửa → 5 + 6 ÷ 2 = 8. Bằng 8 nên là một nửa!'));
+    final visual = Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFFE082), width: 2)),
+      child: SizedBox(width: 170, height: 170, child: CustomPaint(painter: _CountPainter(fig, fill))),
+    );
+    showDialog(context: context, builder: (_) => KidHintDialog(lang: lang, text: lines.join('\n'), extra: visual));
+  }
+
   void _onHint() {
     final rs = context.read<RewardService>();
     final lang = context.read<LocaleService>().lang;
@@ -109,7 +234,7 @@ class _HalfGameScreenState extends State<HalfGameScreen> {
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'half');
+          _showFreeHint(lang);
           return;
         }
         final ok = await HintLadder.commit(rs, opt);
@@ -283,6 +408,61 @@ class _HalfGameScreenState extends State<HalfGameScreen> {
       ]),
     );
   }
+}
+
+// ヒントの ず: ぬった ばしょと 4×4の ます、まるごと(1)・ななめ はんぶん(½)の めじるし
+class _CountPainter extends CustomPainter {
+  final List<List<List<int>>> fig;
+  final List<double> fill;
+  _CountPainter(this.fig, this.fill);
+
+  void _label(Canvas canvas, String t, Offset c, Color col, double fs) {
+    final tp = TextPainter(
+      text: TextSpan(text: t, style: TextStyle(fontSize: fs, fontWeight: FontWeight.bold, color: col)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final u = size.width / 4.0;
+    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white);
+    final f = Paint()..color = const Color(0xFFBDBDBD);
+    for (final poly in fig) {
+      final path = Path()..moveTo(poly[0][0] * u, poly[0][1] * u);
+      for (int i = 1; i < poly.length; i++) {
+        path.lineTo(poly[i][0] * u, poly[i][1] * u);
+      }
+      path.close();
+      canvas.drawPath(path, f);
+    }
+    final g = Paint()
+      ..color = const Color(0xFFFF7043)
+      ..strokeWidth = 1;
+    for (int i = 1; i < 4; i++) {
+      canvas.drawLine(Offset(i * u, 0), Offset(i * u, size.height), g);
+      canvas.drawLine(Offset(0, i * u), Offset(size.width, i * u), g);
+    }
+    for (int k = 0; k < 16; k++) {
+      final r = k ~/ 4, c = k % 4;
+      final ctr = Offset((c + 0.5) * u, (r + 0.5) * u);
+      if (fill[k] >= 0.95) {
+        _label(canvas, '1', ctr, const Color(0xFF2E7D32), u * 0.5);
+      } else if (fill[k] >= 0.4 && fill[k] <= 0.6) {
+        _label(canvas, '½', ctr, const Color(0xFF1565C0), u * 0.45);
+      }
+    }
+    canvas.drawRect(
+        Offset.zero & size,
+        Paint()
+          ..color = Colors.black
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5);
+  }
+
+  @override
+  bool shouldRepaint(covariant _CountPainter old) => old.fig != fig;
 }
 
 class _FigPainter extends CustomPainter {

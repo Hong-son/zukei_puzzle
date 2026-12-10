@@ -10,6 +10,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/pyramid_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../widgets/math_hint_widgets.dart';
 import '../services/hint_tips.dart';
 import 'reward_screen.dart';
 
@@ -224,6 +225,136 @@ class _PyramidGameScreenState extends State<PyramidGameScreen> {
     );
   }
 
+  // ---- かんがえかた ヒント (この もんだい せんよう) ----
+  void _showFreeHint(String lang) {
+    final l = widget.lesson;
+    final n = l.levels;
+    // ひとつも おわって いない つみ木を えらぶ
+    int bIdx = -1;
+    for (int b = 0; b < _boards.length; b++) {
+      if (!_isFull(b) || _validate(b, <String>{}) != null) {
+        bIdx = b;
+        break;
+      }
+    }
+    if (bIdx < 0) {
+      HintTips.show(context, lang, 'pyramid');
+      return;
+    }
+    // いま わかっている かず: もんだいの かず + じぶんで いれた「あっている」かず
+    List<List<int>>? best;
+    int bestScore = -1;
+    for (final s in _sols) {
+      int sc = 0;
+      for (int r = 0; r < n; r++) {
+        for (int c = 0; c <= r; c++) {
+          if (_boards[bIdx]['${r}_$c'] == s[r][c]) sc++;
+        }
+      }
+      if (sc > bestScore) {
+        bestScore = sc;
+        best = s;
+      }
+    }
+    final known = List.generate(n, (r) => List<int?>.filled(r + 1, null));
+    for (final g in l.given) {
+      known[g[0]][g[1]] = g[2];
+    }
+    for (int r = 0; r < n; r++) {
+      for (int c = 0; c <= r; c++) {
+        final v = _boards[bIdx]['${r}_$c'];
+        if (v != null && best != null && best[r][c] == v && known[r][c] == null) known[r][c] = v;
+      }
+    }
+    // つぎに けいさん できる ます を さがす (したから じゅんに)
+    int tr = -1, tc = -1;
+    String kind = '';
+    List<List<int>> srcs = [];
+    for (int r = n - 2; r >= 0 && tr < 0; r--) {
+      for (int c = 0; c <= r; c++) {
+        if (known[r][c] == null && known[r + 1][c] != null && known[r + 1][c + 1] != null) {
+          tr = r;
+          tc = c;
+          kind = 'sum';
+          srcs = [[r + 1, c], [r + 1, c + 1]];
+          break;
+        }
+      }
+    }
+    if (tr < 0) {
+      for (int r = 0; r < n - 1 && tr < 0; r++) {
+        for (int c = 0; c <= r; c++) {
+          if (known[r][c] == null) continue;
+          final a = known[r + 1][c], b = known[r + 1][c + 1];
+          if (a != null && b == null) {
+            tr = r + 1;
+            tc = c + 1;
+            kind = 'sub';
+            srcs = [[r, c], [r + 1, c]];
+            break;
+          }
+          if (a == null && b != null) {
+            tr = r + 1;
+            tc = c;
+            kind = 'sub';
+            srcs = [[r, c], [r + 1, c + 1]];
+            break;
+          }
+        }
+      }
+    }
+    HintLadder.tipSeen = true;
+    String text;
+    Widget visual;
+    if (tr >= 0 && kind == 'sum') {
+      final a = known[srcs[0][0]][srcs[0][1]]!, b = known[srcs[1][0]][srcs[1][1]]!;
+      text = hintTr(
+              lang,
+              'つみ木は「となりあう 2つの かずを たした もの」が 上の ますに はいるよ。\nいま 「オレンジの ます」は、したの 2つが「$a」と「$b」だと わかって いるよ。\nだから「$a + $b」を けいさん しよう。',
+              'Each block is 「the sum of the two blocks right below it」.\nThe 「orange block」 has $a and $b below it - both known.\nSo calculate 「$a + $b」.',
+              'Mỗi ô bằng 「tổng hai ô nằm ngay bên dưới」.\n「Ô cam」 có hai ô bên dưới là $a và $b - đều đã biết.\nVậy hãy tính 「$a + $b」.') +
+          '\n' +
+          hintTr(
+              lang,
+              'できたら、その かずを オレンジの ますに かこう。つぎは その かずを つかって、うえの ますを きめて いこう。',
+              'Write the result in the orange block, then use it to find the block above.',
+              'Điền kết quả vào ô cam, rồi dùng nó để tìm ô phía trên.');
+    } else if (tr >= 0 && kind == 'sub') {
+      final top = known[srcs[0][0]][srcs[0][1]]!, side = known[srcs[1][0]][srcs[1][1]]!;
+      text = hintTr(
+              lang,
+              '上の ますは したの 2つを たした かずだよ。ぎゃくに ひき算も できるよ。\n「オレンジの ます」の となりは「$side」、2つを たした 上の ますは「$top」。\nだから「$top − $side」を けいさん しよう。',
+              'The upper block is the sum of the two below it, so you can also subtract.\nThe 「orange block」 is next to 「$side」, and together they make 「$top」 above.\nSo calculate 「$top − $side」.',
+              'Ô trên là tổng hai ô dưới, nên cũng có thể trừ.\n「Ô cam」 nằm cạnh 「$side」, hai ô cộng lại ra 「$top」 ở trên.\nVậy hãy tính 「$top − $side」.');
+    } else {
+      final topG = known[0][0];
+      text = hintTr(
+              lang,
+              topG != null
+                  ? 'まだ すぐに けいさん できる ますは ないよ。\nてっぺんは「$topG」。したの だんから かずを かんがえて ためして みよう。'
+                  : 'まだ すぐに けいさん できる ますは ないよ。\nいちばん した の だん（$n こ）に すきな かずを いれて ためして みよう。',
+              topG != null
+                  ? 'No block can be calculated straight away yet.\nThe top is 「$topG」. Try numbers in the bottom row and check upwards.'
+                  : 'No block can be calculated straight away yet.\nTry numbers in the bottom row ($n blocks) and check upwards.',
+              topG != null
+                  ? 'Chưa có ô nào tính được ngay.\nĐỉnh là 「$topG」. Thử điền số ở hàng dưới cùng rồi kiểm tra lên trên.'
+                  : 'Chưa có ô nào tính được ngay.\nThử điền số vào hàng dưới cùng ($n ô) rồi kiểm tra lên trên.') +
+          '\n' +
+          hintTr(
+              lang,
+              'たしざんの れい: 下が「2」と「3」なら 上は「5」。これを くりかえすと うえまで できるよ。',
+              'Example: if the lower blocks are 「2」 and 「3」, the one above is 「5」. Repeat this up the tower.',
+              'Ví dụ: hai ô dưới là 「2」 và 「3」 thì ô trên là 「5」. Lặp lại như vậy lên đến đỉnh.');
+    }
+    visual = MiniPyramid(
+      rows: known,
+      target: tr >= 0 ? [tr, tc] : null,
+      srcs: srcs,
+      cell: n >= 5 ? 34 : 42,
+    );
+    showDialog(context: context, builder: (_) => KidHintDialog(lang: lang, text: text, extra: visual));
+  }
+
   void _onHint() {
     final rs = context.read<RewardService>();
     final lang = context.read<LocaleService>().lang;
@@ -231,7 +362,7 @@ class _PyramidGameScreenState extends State<PyramidGameScreen> {
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'pyramid');
+          _showFreeHint(lang);
           return;
         }
         final ok = await HintLadder.commit(rs, opt);

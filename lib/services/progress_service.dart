@@ -23,6 +23,7 @@ import '../models/logic_lesson.dart';
 import 'challenge.dart';
 import 'hint_tips.dart';
 import 'step9.dart';
+import 'step10.dart';
 
 class ProgressService extends ChangeNotifier {
   final Map<String, int> _completed = {};
@@ -159,6 +160,8 @@ class ProgressService extends ChangeNotifier {
       ..addAll(lastByKind.values);
     await Step9.load();
     await Step9.check(this);
+    await Step10.load();
+    await Step10.check(this);
     loaded = true;
     notifyListeners();
   }
@@ -194,6 +197,7 @@ class ProgressService extends ChangeNotifier {
     await Challenge.I.unpark(lessonId); // ねかせて いた もんだいを とけた
     await _save();
     await Step9.check(this); // 小1後期9を ぜんぶ おわったか
+    await Step10.check(this); // 小1後期10を ぜんぶ おわったか
     notifyListeners();
   }
 

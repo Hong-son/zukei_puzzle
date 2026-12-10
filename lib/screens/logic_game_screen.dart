@@ -179,6 +179,168 @@ class _LogicGameScreenState extends State<LogicGameScreen> {
     }
   }
 
+
+  // ---------- ますの みち: もんだい せんようの ヒント ----------
+  String _vals(List<List<int>> cells, List<List<int>> g, String lang) =>
+      cells.map((c) => '「${g[c[0]][c[1]]}」').join(_t(lang, 'と', ' / ', ' / '));
+
+  List<List<int>> _nbrs(List<List<int>> g, int r, int c, Set<int> bad) {
+    final rows = g.length, cols = g[0].length;
+    final out = <List<int>>[];
+    for (final d in const [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      final nr = r + d[0], nc = c + d[1];
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= cols || bad.contains(nr * cols + nc)) continue;
+      out.add([nr, nc]);
+    }
+    return out;
+  }
+
+  List<_PHStage> _pathStages(LogicQuestion q, String lang) {
+    final g = LogicEngine.grid(q.data['grid']);
+    final R = g.length, C = g[0].length;
+    final k = (q.data['cells'] as num).toInt();
+    final order = q.data['ask'] == 'order';
+    final sv = g[0][0], gv = g[R - 1][C - 1];
+    final slashed = <int>{};
+    for (var r = 0; r < R; r++) {
+      for (var c = 0; c < C; c++) {
+        if ((r == 0 && c == 0) || (r == R - 1 && c == C - 1)) continue;
+        if (g[r][c] == sv || g[r][c] == gv) slashed.add(r * C + c);
+      }
+    }
+    final startId = 0, goalId = (R - 1) * C + (C - 1);
+    final sn = _nbrs(g, 0, 0, {...slashed, goalId});
+    final gn = _nbrs(g, R - 1, C - 1, {...slashed, startId});
+    final stages = <_PHStage>[];
+
+    // 1) スタートと ゴール、とおれない ます
+    stages.add(_PHStage(
+      _t(
+            lang,
+            'スタートは 左上の「$sv」、ゴールは 右下の「$gv」。みちは ぜんぶで $kます だよ。\nみちの ますの かずは ぜんぶ ちがう かずに なるよ。',
+            'The start is the top-left 「$sv」 and the goal is the bottom-right 「$gv」. The path has $k cells.\nAll numbers on the path must be different.',
+            'Xuất phát là ô trên-trái 「$sv」, đích là ô dưới-phải 「$gv」. Đường đi có $k ô.\nCác số trên đường đi phải khác nhau hết.',
+          ) +
+          (slashed.isEmpty
+              ? ''
+              : '\n' +
+                  _t(
+                    lang,
+                    '「$sv」は スタートで、「$gv」は ゴールで もう つかって いるね。だから ほかの「$sv」「$gv」の ます（×じるし）は とおれないよ。',
+                    '「$sv」 is already used by the start and 「$gv」 by the goal, so the other cells with $sv or $gv (marked ×) cannot be on the path.',
+                    '「$sv」 đã dùng ở ô xuất phát, 「$gv」 đã dùng ở ô đích, nên các ô khác ghi $sv hoặc $gv (dấu ×) không thể nằm trên đường đi.',
+                  )),
+      {0, goalId},
+      slashed,
+    ));
+
+    // 2) スタートと ゴールの となり
+    stages.add(_PHStage(
+      _t(
+        lang,
+        'スタート「$sv」の となりの ますは ${_vals(sn, g, lang)}。\nゴール「$gv」に はいれる ますは ${_vals(gn, g, lang)}。\nみちは かならず この ますを とおるよ（いろが ついた ます）。',
+        'Cells next to the start 「$sv」: ${_vals(sn, g, lang)}.\nCells you can enter the goal 「$gv」 from: ${_vals(gn, g, lang)}.\nThe path must go through them (coloured cells).',
+        'Các ô kề ô xuất phát 「$sv」: ${_vals(sn, g, lang)}.\nCác ô có thể đi vào đích 「$gv」: ${_vals(gn, g, lang)}.\nĐường đi chắc chắn đi qua các ô này (ô tô màu).',
+      ),
+      {0, goalId, for (final c in sn) c[0] * C + c[1], for (final c in gn) c[0] * C + c[1]},
+      slashed,
+    ));
+
+    // 3) すすむ かいすう
+    final minMoves = R + C - 2, moves = k - 1, extra = moves - minMoves;
+    stages.add(_PHStage(
+      extra <= 0
+          ? _t(
+              lang,
+              'スタートから ゴールまで いちばん みじかく いくと $minMoves かい すすむよ（みぎ・した だけ）。\nこの みちは $k ますだから $moves かい。まわりみちは できないよ。みぎと した だけに すすむ みちだよ。',
+              'The shortest way from start to goal is $minMoves moves (only right and down).\nThis path has $k cells = $moves moves, so there is no detour: only right and down moves.',
+              'Đi ngắn nhất từ xuất phát đến đích là $minMoves bước (chỉ sang phải và xuống dưới).\nĐường này có $k ô = $moves bước nên không đi vòng: chỉ đi sang phải và xuống dưới.',
+            )
+          : _t(
+              lang,
+              'スタートから ゴールまで いちばん みじかく いくと $minMoves かい すすむよ。\nこの みちは $k ますだから $moves かい すすむ。だから ひだりや うえに もどる ステップが ${extra ~/ 2}かい ふくまれるよ。',
+              'The shortest way from start to goal is $minMoves moves.\nThis path has $k cells = $moves moves, so it includes ${extra ~/ 2} step(s) going left or up.',
+              'Đi ngắn nhất từ xuất phát đến đích là $minMoves bước.\nĐường này có $k ô = $moves bước nên có ${extra ~/ 2} bước đi sang trái hoặc đi lên.',
+            ),
+      {0, goalId},
+      slashed,
+    ));
+
+    // 4) 1つずつ たどる
+    final branch = <String>[];
+    for (final n in sn) {
+      final nv = g[n[0]][n[1]];
+      final next = _nbrs(g, n[0], n[1], {...slashed, 0})
+          .where((c) => g[c[0]][c[1]] != sv && g[c[0]][c[1]] != nv)
+          .toList();
+      branch.add(_t(
+        lang,
+        '「$nv」へ すすむと、つぎは ${next.isEmpty ? 'どこにも いけない（いきどまり）' : _vals(next, g, lang)}。',
+        'Going to 「$nv」, the next cell can be ${next.isEmpty ? 'nowhere (dead end)' : _vals(next, g, lang)}.',
+        'Đi vào 「$nv」 thì ô tiếp theo có thể là ${next.isEmpty ? 'không đâu cả (ngõ cụt)' : _vals(next, g, lang)}.',
+      ));
+    }
+    stages.add(_PHStage(
+      _t(lang, 'ゆびで 1つずつ たどって みよう。\n', 'Trace with your finger one cell at a time.\n', 'Hãy lần từng ô bằng ngón tay.\n') +
+          branch.join('\n') +
+          '\n' +
+          _t(
+            lang,
+            'おなじ かずに ぶつかったり、ゴールに つけなかったり したら、もどって べつの みちを ためそう。',
+            'If you meet the same number again or cannot reach the goal, go back and try another way.',
+            'Nếu gặp lại số đã đi hoặc không tới được đích, hãy quay lại thử đường khác.',
+          ) +
+          '\n' +
+          (order
+              ? _t(
+                  lang,
+                  'みちが わかったら、スタートを 1ます目として かぞえて、「${q.data['target']}」は なんます目か こたえよう。（「${q.data['target']}」が 2つ ある ときは、みちの ほうの ものだよ）',
+                  'Once you find the path, count the start as the 1st cell and answer which cell 「${q.data['target']}」 is. (If 「${q.data['target']}」 appears twice, use the one on the path.)',
+                  'Khi tìm được đường, đếm ô xuất phát là ô thứ 1 rồi trả lời 「${q.data['target']}」 là ô thứ mấy. (Nếu có 2 số 「${q.data['target']}」 thì lấy số nằm trên đường đi.)',
+                )
+              : _t(
+                  lang,
+                  'みちが わかったら、とおった じゅんに かずを ならべて、ア・イ・ウ… に かこう。',
+                  'Once you find the path, write the numbers in the order you pass them into the boxes.',
+                  'Khi tìm được đường, ghi các số theo thứ tự đã đi qua vào các ô.',
+                )),
+      {0, goalId, for (final c in sn) c[0] * C + c[1]},
+      slashed,
+    ));
+    return stages;
+  }
+
+  String _pathAnswerText(LogicQuestion q, String lang) {
+    final nums = LogicEngine.pathNumbers(q);
+    final route = nums.join('→');
+    if (q.data['ask'] == 'order') {
+      final t = (q.data['target'] as num).toInt();
+      return _t(
+        lang,
+        'こたえの みちは「$route」だよ。\nスタートを 1ます目として かぞえると、「$t」は ${nums.indexOf(t) + 1}ます目。',
+        'The path is 「$route」.\nCounting the start as the 1st cell, 「$t」 is the ${nums.indexOf(t) + 1}th cell.',
+        'Đường đi là 「$route」.\nĐếm ô xuất phát là ô thứ 1 thì 「$t」 là ô thứ ${nums.indexOf(t) + 1}.',
+      );
+    }
+    return _t(
+      lang,
+      'こたえの みちは「$route」だよ。\nまんなかの かずを じゅんに ア・イ・ウ… に いれよう。',
+      'The path is 「$route」.\nPut the middle numbers into the boxes in order.',
+      'Đường đi là 「$route」.\nĐiền các số ở giữa vào các ô theo thứ tự.',
+    );
+  }
+
+  Widget _pathAnswerGrid(LogicQuestion q) {
+    final g = LogicEngine.grid(q.data['grid']);
+    final k = (q.data['cells'] as num).toInt();
+    final ps = LogicEngine.findPaths(g, k, limit: 1);
+    final C = g[0].length;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Center(child: NumberGrid(grid: g, cell: C > 4 ? 40 : 46, shaded: ps.isEmpty ? const {} : {for (final p in ps.first) p[0] * C + p[1]})),
+    );
+  }
+
   void _onHint() {
     final rs = context.read<RewardService>();
     final lang = context.read<LocaleService>().lang;
@@ -186,7 +348,43 @@ class _LogicGameScreenState extends State<LogicGameScreen> {
       context: context,
       builder: (_) => HintDialog(full: true, onSelect: (opt) async {
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'logic');
+          // ますの みち: この もんだいの ますを つかった ヒント
+          final cand = [
+            for (var i = 0; i < _qs.length; i++)
+              if (_qs[i].type == 'path' && !(_isAnswered(i) && _isCorrect(i))) i
+          ];
+          if (cand.isEmpty) {
+            HintTips.show(context, context.read<LocaleService>().lang, 'logic');
+            return;
+          }
+          int? pick = cand.first;
+          if (cand.length > 1) {
+            pick = await showDialog<int>(
+              context: context,
+              builder: (ctx) => SimpleDialog(
+                title: Text(_t(lang, 'どの もんだいの ヒントを みる？', 'Which question do you want a hint for?', 'Con muốn xem gợi ý câu nào?'),
+                    style: const TextStyle(fontSize: 18)),
+                children: [
+                  for (final i in cand)
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(ctx, i),
+                      child: Text('${i + 1}もんめ  ' +
+                          (_qs[i].data['ask'] == 'order'
+                              ? _t(lang, '「${_qs[i].data['target']}」は なんます目？', 'Which cell is 「${_qs[i].data['target']}」?', '「${_qs[i].data['target']}」 là ô thứ mấy?')
+                              : _t(lang, 'みちの かずを いれる', 'Fill in the path numbers', 'Điền các số trên đường đi')),
+                          style: const TextStyle(fontSize: 17)),
+                    ),
+                ],
+              ),
+            );
+          }
+          if (pick == null || !mounted) return;
+          HintLadder.tipSeen = true;
+          final qq = _qs[pick];
+          showDialog(
+            context: context,
+            builder: (_) => _PathHintDialog(lang: lang, grid: LogicEngine.grid(qq.data['grid']), stages: _pathStages(qq, lang)),
+          );
           return;
         }
         var qi = -1;
@@ -206,7 +404,11 @@ class _LogicGameScreenState extends State<LogicGameScreen> {
         if (!mounted) return;
         showDialog(
           context: context,
-          builder: (ctx) => KidHintDialog(lang: lang, text: '${_hintText(_qs[qi], lang)}\n${_t(lang, '（${qi + 1}もんめの こたえを いれたよ）', '(The answer to question ${qi + 1} is filled in.)', '(Đã điền đáp án câu ${qi + 1}.)')}'),
+          builder: (ctx) => KidHintDialog(
+            lang: lang,
+            text: '${_qs[qi].type == 'path' ? _pathAnswerText(_qs[qi], lang) : _hintText(_qs[qi], lang)}\n${_t(lang, '（${qi + 1}もんめの こたえを いれたよ）', '(The answer to question ${qi + 1} is filled in.)', '(Đã điền đáp án câu ${qi + 1}.)')}',
+            extra: _qs[qi].type == 'path' ? _pathAnswerGrid(_qs[qi]) : null,
+          ),
         );
       }),
     );
@@ -572,6 +774,99 @@ class _ToolBtn extends StatelessWidget {
           Icon(icon, color: color, size: 20),
           Text(label, style: TextStyle(fontSize: 10, color: color)),
         ]),
+      ),
+    );
+  }
+}
+
+
+class _PHStage {
+  final String text;
+  final Set<int> shaded;
+  final Set<int> slashed;
+  const _PHStage(this.text, this.shaded, this.slashed);
+}
+
+// ますの みち ヒント: 1コマずつ つぎへ すすめる (ますの ずつき)
+class _PathHintDialog extends StatefulWidget {
+  final String lang;
+  final List<List<int>> grid;
+  final List<_PHStage> stages;
+  const _PathHintDialog({required this.lang, required this.grid, required this.stages});
+
+  @override
+  State<_PathHintDialog> createState() => _PathHintDialogState();
+}
+
+class _PathHintDialogState extends State<_PathHintDialog> {
+  int _i = 0;
+
+  String t(String ja, String en, String vi) => widget.lang == 'ja' ? ja : (widget.lang == 'en' ? en : vi);
+
+  @override
+  Widget build(BuildContext context) {
+    final st = widget.stages[_i];
+    final n = widget.stages.length;
+    final C = widget.grid[0].length;
+    return Dialog(
+      backgroundColor: const Color(0xFFFFFDE7),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480, maxHeight: 660),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Text('🐻', style: TextStyle(fontSize: 30)),
+              const SizedBox(width: 8),
+              Text('${t('ヒント', 'Hint', 'Gợi ý')}  ${_i + 1} / $n',
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            ]),
+            const SizedBox(height: 8),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(children: [
+                  NumberGrid(grid: widget.grid, cell: C > 4 ? 42 : 50, shaded: st.shaded, slashed: st.slashed),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFFFE082), width: 2),
+                    ),
+                    child: Text(st.text, style: const TextStyle(fontSize: 17, height: 1.6, color: Color(0xFF3E2723))),
+                  ),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _i == 0 ? null : () => setState(() => _i--),
+                  child: Text(t('◀ まえ', '◀ Back', '◀ Trước')),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _i < n - 1
+                    ? ElevatedButton(
+                        style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFFB300), foregroundColor: Colors.white),
+                        onPressed: () => setState(() => _i++),
+                        child: Text(t('つぎの ヒント ▶', 'Next hint ▶', 'Gợi ý tiếp ▶'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      )
+                    : ElevatedButton(
+                        style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF43A047), foregroundColor: Colors.white),
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(t('👍 わかった！', '👍 Got it!', '👍 Hiểu rồi!'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+              ),
+            ]),
+          ]),
+        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'progress_service.dart';
 import 'kokugo_engine.dart';
 import 'step9.dart';
+import 'step10.dart';
 import 'view_engine.dart';
 import '../models/dice_lesson.dart';
 import '../models/net_lesson.dart';
@@ -76,6 +77,8 @@ class LessonOpener {
   static WidgetBuilder? _find(String id, ProgressService p) {
     final s9 = Step9.byId(id);
     if (s9 != null) return s9.builder;
+    final s10 = Step10.byId(id);
+    if (s10 != null) return s10.builder;
     for (final l in CategoryScreen.samples) {
       if (l.id == id) return (_) => DrawOutlineGameScreen(lesson: l);
     }

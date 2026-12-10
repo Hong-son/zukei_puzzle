@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../widgets/elapsed_timer.dart';
 import '../widgets/clock_face.dart';
 import '../widgets/hint_dialog.dart';
+import '../widgets/math_hint_widgets.dart';
 import '../services/hint_tips.dart';
 import '../models/clock_lesson.dart';
 import '../services/reward_service.dart';
@@ -142,7 +143,7 @@ class _ClockSpanScreenState extends State<ClockSpanScreen> {
       context: context,
       builder: (_) => HintDialog(full: true, onSelect: (opt) async {
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'clockspan');
+          _showFreeHint(lang);
           return;
         }
         var target = -1;
@@ -184,6 +185,135 @@ class _ClockSpanScreenState extends State<ClockSpanScreen> {
         );
       }),
     );
+  }
+
+  // ---- かんがえかた ヒント (この もんだいの じこくと かずで せつめい) ----
+  String _qTitle(int i, String lang) {
+    final q = _qs[i];
+    if (q.type == 'rate') return '(${i + 1})  ${q.hour}じ → ${q.extra[2]}じ  ページ';
+    if (q.type == 'mirror') return '(${i + 1})  ${hintTr(lang, 'かがみの とけい', 'Mirror clock', 'Đồng hồ trong gương')}';
+    return '(${i + 1})  ${q.hour}:${q.minute.toString().padLeft(2, '0')} → ${q.extra[0]}:00';
+  }
+
+  void _showFreeHint(String lang) {
+    final open = [for (var i = 0; i < _qs.length; i++) if (!_ok(i)) i];
+    if (open.isEmpty) {
+      HintTips.show(context, lang, 'clockspan');
+      return;
+    }
+    if (open.length == 1) {
+      _openFreeHint(open.first, lang);
+      return;
+    }
+    showDialog(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(hintTr(lang, 'どの もんだいの ヒント？', 'Which question?', 'Gợi ý cho câu nào?')),
+        children: [
+          for (final i in open)
+            SimpleDialogOption(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _openFreeHint(i, lang);
+              },
+              child: Text(_qTitle(i, lang), style: const TextStyle(fontSize: 18)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _hm(int h, int m) => '$h:${m.toString().padLeft(2, '0')}';
+
+  void _openFreeHint(int i, String lang) {
+    HintLadder.tipSeen = true;
+    final q = _qs[i];
+    final lines = <String>[];
+    Widget? visual;
+    if (q.type == 'rate') {
+      final s = q.hour, e1 = q.extra[0], p = q.extra[1], e2 = q.extra[2];
+      final unit = e1 - s;
+      final k = (e2 - s) ~/ unit;
+      lines.add(hintTr(lang, '${s}じ → ${e1}じの $unitじかんで「$p」ページ。はやさは かわらないよ。',
+          'In the $unit hour(s) from $s to $e1 o\'clock: 「$p」 pages. The speed does not change.',
+          'Trong $unit tiếng từ $s giờ đến $e1 giờ được 「$p」 trang. Tốc độ không đổi.'));
+      lines.add(hintTr(lang, '${s}じ → ${e2}じは $unitじかんが「$k」こ ぶん あるよ。したの ものさしで かぞえて みよう。',
+          'From $s to $e2 o\'clock there are 「$k」 blocks of $unit hour(s). Count them on the line below.',
+          'Từ $s giờ đến $e2 giờ có 「$k」 đoạn, mỗi đoạn $unit tiếng. Hãy đếm trên thước dưới đây.'));
+      lines.add(hintTr(lang, '1こぶんが $p ページ だから、$p を $k かい たす（$p × $k）よ。',
+          'Each block is $p pages, so add $p, $k times ($p × $k).',
+          'Mỗi đoạn $p trang nên cộng $p lên $k lần ($p × $k).'));
+      visual = HintTimeLine(
+        stops: [for (var t = 0; t <= k; t++) '${s + unit * t}じ'],
+        gaps: [for (var t = 0; t < k; t++) '$p ページ'],
+      );
+    } else if (q.type == 'mirror') {
+      final eh = q.hour == 4 ? 8 : 4;
+      lines.add(hintTr(lang, 'かがみの なかでは ひだりと みぎが ぎゃくに なるよ。とけいの すうじも ぎゃくむきに ならんで いるね。',
+          'In a mirror, left and right swap. The numbers on the clock are reversed too.',
+          'Trong gương trái và phải bị đảo ngược. Các số trên đồng hồ cũng bị ngược.'));
+      lines.add(hintTr(lang, 'だから はりの「ばしょ」では なく、はりが さして いる「すうじ」を よもう。',
+          'So do not read the hand\'s position. Read the 「number」 the hand points to.',
+          'Vì vậy đừng đọc theo vị trí kim, hãy đọc 「con số」 mà kim chỉ vào.'));
+      lines.add(hintTr(lang, 'みじかい はりの すうじが「じ」。ながい はりの すうじ × 5 が「ふん」だよ。',
+          'The number the short hand points to is the hour. The long hand\'s number × 5 is the minutes.',
+          'Số mà kim ngắn chỉ là giờ. Số mà kim dài chỉ × 5 là phút.'));
+      lines.add(hintTr(lang, 'れい: ほんとうは ${eh}じ ちょうど。かがみでは ばしょが ぎゃくでも、みじかい はりは「$eh」を さして いるよ。',
+          'Example: the real time is $eh o\'clock. In the mirror the place is reversed, but the short hand still points to 「$eh」.',
+          'Ví dụ: giờ thật là $eh giờ đúng. Trong gương vị trí bị ngược, nhưng kim ngắn vẫn chỉ số 「$eh」.'));
+      visual = Row(mainAxisSize: MainAxisSize.min, children: [
+        Column(children: [
+          ClockFace(size: 110, hourAngle: ClockEngine.hourAngle(eh, 0), minuteAngle: 0),
+          Text(hintTr(lang, 'ほんもの', 'Real', 'Thật'), style: const TextStyle(fontSize: 13)),
+        ]),
+        const SizedBox(width: 10),
+        Column(children: [
+          Transform.flip(
+              flipX: true, child: ClockFace(size: 110, hourAngle: ClockEngine.hourAngle(eh, 0), minuteAngle: 0)),
+          Text(hintTr(lang, 'かがみ', 'Mirror', 'Gương'), style: const TextStyle(fontSize: 13)),
+        ]),
+      ]);
+    } else {
+      final h = q.hour, m = q.minute, to = q.extra[0];
+      final exh = h == 8 ? 9 : 8;
+      final exm = m == 0 ? 0 : (m == 20 ? 10 : 20);
+      if (m == 0) {
+        lines.add(hintTr(lang, 'いまは「${h}じ ちょうど」。${to}じまで なんじかんかな？',
+            'It is 「$h o\'clock」. How many hours until $to?', 'Bây giờ là 「$h giờ đúng」. Còn mấy tiếng đến $to giờ?'));
+        lines.add(hintTr(lang, 'したの ものさしを 見よう。「$h」から「$to」まで すすむ ぶんが こたえ。「$to − $h」を けいさん しよう。',
+            'Look at the line below. The distance from 「$h」 to 「$to」 is the answer: 「$to − $h」.',
+            'Nhìn thước bên dưới. Khoảng từ 「$h」 đến 「$to」 là đáp án: 「$to − $h」.'));
+        visual = HintTimeLine(stops: ['${h}じ', '${to}じ'], gaps: ['？じかん']);
+      } else {
+        final first = 60 - m;
+        lines.add(hintTr(lang, 'いまは「${h}じ ${m}ふん」。${to}じ ちょうどまで すすむ じかんを、2つに わけて かんがえよう。',
+            'It is 「${_hm(h, m)}」. Split the time until $to o\'clock into two parts.',
+            'Bây giờ là 「${_hm(h, m)}」. Hãy chia thời gian đến $to giờ thành hai phần.'));
+        lines.add(hintTr(lang, '① まず ${h + 1}じ ちょうどまで。「60 − $m」を けいさん しよう。',
+            '1. First, until ${h + 1} o\'clock: calculate 「60 − $m」.',
+            '1. Trước hết đến ${h + 1} giờ đúng: tính 「60 − $m」.'));
+        lines.add(hintTr(lang, '② つぎに ${h + 1}じ → ${to}じ。「$to − ${h + 1}」で なんじかん？',
+            '2. Then ${h + 1} → $to: calculate 「$to − ${h + 1}」 hours.',
+            '2. Rồi ${h + 1} → $to giờ: tính 「$to − ${h + 1}」 tiếng.'));
+        lines.add(hintTr(lang, '③ ①の ふんと ②の じかんを ならべて かこう。',
+            '3. Write the minutes from 1 and the hours from 2 together.',
+            '3. Viết phút ở bước 1 và giờ ở bước 2 cạnh nhau.'));
+        final exFirst = 60 - exm;
+        final exHours = to - (exh + 1);
+        lines.add(hintTr(lang, 'れい: ${exh}じ${exm}ふん → ${to}じ。${exh + 1}じまで $exFirst ふん、${exh + 1}じ → ${to}じは $exHoursじかん。こたえは「$exHoursじかん $exFirstふん」。',
+            'Example: ${_hm(exh, exm)} → $to:00. $exFirst min to ${exh + 1}:00, then $exHours hours. Answer: 「$exHours h $exFirst min」.',
+            'Ví dụ: ${_hm(exh, exm)} → $to:00. $exFirst phút đến ${exh + 1}:00, rồi $exHours tiếng. Đáp án: 「$exHours tiếng $exFirst phút」.'));
+        visual = Column(mainAxisSize: MainAxisSize.min, children: [
+          ClockFace(size: 120, hourAngle: ClockEngine.hourAngle(h, m), minuteAngle: ClockEngine.minuteAngle(m)),
+          const SizedBox(height: 6),
+          HintTimeLine(
+            stops: [_hm(h, m), '${h + 1}:00', '$to:00'],
+            gaps: ['？ふん', '？じかん'],
+          ),
+        ]);
+      }
+    }
+    showDialog(context: context, builder: (_) => KidHintDialog(lang: lang, text: lines.join('\n'), extra: visual));
   }
 
   String _hintText(int i, String lang) {

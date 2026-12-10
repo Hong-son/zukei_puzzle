@@ -7,6 +7,7 @@ import 'kokugo_menu_screen.dart';
 import '../widgets/parked_card.dart';
 import '../services/progress_service.dart';
 import '../services/step9.dart';
+import '../services/step10.dart';
 import 'step9_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -38,13 +39,22 @@ class HomeScreen extends StatelessWidget {
     'color': Color(0xFFEF6C00),
   };
 
+  // 小1後期10: 小1後期9と おなじ しくみ
+  static const Map<String, dynamic> step10Subject = {
+    'id': 'step10',
+    'icon': '📗',
+    'name': {'ja': '小1後期10', 'en': 'Grade 1 Late 10', 'vi': 'Lớp 1 hậu kỳ 10 (小1後期10)'},
+    'desc': {'ja': '算数 と 国語', 'en': 'Math and Japanese', 'vi': 'Toán và Tiếng Nhật'},
+    'color': Color(0xFF00897B),
+  };
+
   @override
   Widget build(BuildContext context) {
     final stars = context.watch<RewardService>().totalStars;
     final locale = context.watch<LocaleService>();
     final lang = locale.lang;
     context.watch<ProgressService>(); // 小1後期9を クリアしたら ホームから きえる
-    final list = [...subjects, if (!Step9.graduated) step9Subject];
+    final list = [...subjects, if (!Step9.graduated) step9Subject, if (!Step10.graduated) step10Subject];
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9C4),
@@ -125,7 +135,9 @@ class HomeScreen extends StatelessWidget {
                           // 国語: vao thang danh sach cac nhom bai tap (khong qua man trung gian)
                           builder: (_) => sub['id'] == 'step9'
                               ? Step9HomeScreen(info: sub)
-                              : sub['id'] == 'kokugo'
+                              : sub['id'] == 'step10'
+                                  ? Step9HomeScreen(info: sub, step: 10)
+                                  : sub['id'] == 'kokugo'
                                   ? KokugoMenuScreen(category: sub)
                                   : SubjectScreen(subject: sub['id'] as String, info: sub),
                         ),

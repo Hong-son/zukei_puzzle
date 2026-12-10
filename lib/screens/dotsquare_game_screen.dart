@@ -10,6 +10,7 @@ import '../services/cheer.dart';
 import '../services/progress_service.dart';
 import '../services/dotsquare_engine.dart';
 import '../widgets/hint_dialog.dart';
+import '../widgets/math_hint_widgets.dart';
 import '../services/hint_tips.dart';
 import 'reward_screen.dart';
 
@@ -179,6 +180,104 @@ class _DotSquareGameScreenState extends State<DotSquareGameScreen> {
     }
   }
 
+  // ---- かんがえかた ヒント (この あみの おおきさで せつめい) ----
+  void _showFreeHint(String lang) {
+    final l = widget.lesson;
+    final open = [for (int i = 0; i < l.areas.length; i++) if (_answers[i] != _correct[i]) i];
+    if (open.isEmpty) {
+      HintTips.show(context, lang, 'dotsquare');
+      return;
+    }
+    if (open.length == 1) {
+      _openFreeHint(open.first, lang);
+      return;
+    }
+    showDialog(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(hintTr(lang, 'どの ひろさの ヒント？', 'Which area?', 'Gợi ý cho diện tích nào?')),
+        children: [
+          for (final i in open)
+            SimpleDialogOption(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _openFreeHint(i, lang);
+              },
+              child: Text('${hintTr(lang, 'ひろさ', 'Area', 'Diện tích')} ${l.areas[i]}', style: const TextStyle(fontSize: 18)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _openFreeHint(int i, String lang) {
+    HintLadder.tipSeen = true;
+    final l = widget.lesson;
+    final cols = l.n, rows = l.rows, area = l.areas[i];
+    final lines = <String>[];
+    final grids = <Widget>[];
+    lines.add(hintTr(lang, 'この あみは よこ $cols こ × たて $rows この てん。ひろさ「$area」の ましかくを さがすよ。',
+        'This grid has $cols × $rows dots. We look for squares of area 「$area」.',
+        'Lưới này có $cols × $rows điểm. Ta tìm các hình vuông diện tích 「$area」.'));
+    final types = <List<int>>[];
+    for (int a = 1; a * a <= area; a++) {
+      for (int b = 0; a * a + b * b <= area; b++) {
+        if (a * a + b * b != area) continue;
+        if (a + b <= cols - 1 && a + b <= rows - 1) types.add([a, b]);
+      }
+    }
+    int no = 0;
+    for (final t in types) {
+      final a = t[0], b = t[1], sd = a + b;
+      no++;
+      final mark = types.length > 1 ? '${no}つめ: ' : '';
+      final markEn = types.length > 1 ? 'Type $no: ' : '';
+      if (b == 0) {
+        lines.add(hintTr(lang, '$mark「まっすぐ」の ましかく。$a × $a = $area だから、1へんが「$a」の ましかく。',
+            '${markEn}An upright square: $a × $a = $area, so each side is 「$a」.',
+            '${markEn}Hình vuông thẳng: $a × $a = $area nên cạnh dài 「$a」.'));
+      } else {
+        lines.add(hintTr(lang, '$mark「ななめ」の ましかく。よこへ $b、たてへ $a ずつ すすんで つなぐよ。（$a × $a + $b × $b = $area）',
+            '${markEn}A tilted square: go $b across and $a down for each side ($a × $a + $b × $b = $area).',
+            '${markEn}Hình vuông nghiêng: mỗi cạnh đi ngang $b và xuống $a ($a × $a + $b × $b = $area).'));
+      }
+      lines.add(hintTr(lang, '　これが ぴったり はいる はこ（てんせん）は $sd × $sd。はこを よこに ずらせる ばしょは「$cols − $sd」、たてに「$rows − $sd」。',
+          '   The box (dotted) that holds it is $sd × $sd. It can slide across in 「$cols − $sd」 places and down in 「$rows − $sd」 places.',
+          '   Hộp (nét đứt) chứa nó là $sd × $sd. Trượt ngang được 「$cols − $sd」 chỗ, trượt dọc được 「$rows − $sd」 chỗ.'));
+      lines.add(hintTr(lang, '　だから この かたちは「($cols − $sd) × ($rows − $sd)」こ。',
+          '   So this shape appears 「($cols − $sd) × ($rows − $sd)」 times.',
+          '   Vậy hình dạng này xuất hiện 「($cols − $sd) × ($rows − $sd)」 lần.'));
+      grids.add(HintDotGrid(
+        cols: cols,
+        rows: rows,
+        box: [0, 0, sd],
+        square: [
+          [b, 0],
+          [sd, b],
+          [a, sd],
+          [0, a],
+        ],
+      ));
+    }
+    if (types.length > 1) {
+      lines.add(hintTr(lang, 'さいごに、かたちごとの こを ぜんぶ たそう。', 'Finally, add up the numbers of all shapes.', 'Cuối cùng, cộng số hình của tất cả các dạng.'));
+    }
+    final exC = (cols == 4 && rows == 4) ? 5 : 4;
+    final exS = exC == 5 ? 3 : 2;
+    final exA = exS * exS;
+    lines.add(hintTr(lang, 'れい: てんが $exC × $exC の あみで ひろさ $exA（$exS × $exS）。はこ $exS × $exS が ずらせるのは よこ ${exC - exS}、たて ${exC - exS} → ${exC - exS} × ${exC - exS} = ${(exC - exS) * (exC - exS)} こ。',
+        'Example: on a $exC × $exC dot grid, area $exA ($exS × $exS): the box slides ${exC - exS} across and ${exC - exS} down → ${exC - exS} × ${exC - exS} = ${(exC - exS) * (exC - exS)}.',
+        'Ví dụ: lưới $exC × $exC điểm, diện tích $exA ($exS × $exS): hộp trượt ngang ${exC - exS}, dọc ${exC - exS} → ${exC - exS} × ${exC - exS} = ${(exC - exS) * (exC - exS)}.'));
+    showDialog(
+      context: context,
+      builder: (_) => KidHintDialog(
+        lang: lang,
+        text: lines.join('\n'),
+        extra: Column(mainAxisSize: MainAxisSize.min, children: grids),
+      ),
+    );
+  }
+
   void _onHint() {
     final rs = context.read<RewardService>();
     final lang = context.read<LocaleService>().lang;
@@ -186,7 +285,7 @@ class _DotSquareGameScreenState extends State<DotSquareGameScreen> {
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'dotsquare');
+          _showFreeHint(lang);
           return;
         }
         final ok = await HintLadder.commit(rs, opt);

@@ -16,6 +16,7 @@ import 'flip_category_screen.dart';
 import 'logic_category_screen.dart';
 import 'step9_screen.dart';
 import '../services/step9.dart';
+import '../services/step10.dart';
 
 // Man hinh cap 2: danh sach cac dang bai cua mot mon (sansu hoac kokugo).
 class SubjectScreen extends StatelessWidget {
@@ -164,6 +165,8 @@ class SubjectScreen extends StatelessWidget {
         return ViewMenuScreen(category: cat);
       case 'step9m':
         return const Step9ListScreen(subject: 'sansu', onlyCustom: true);
+      case 'step10m':
+        return const Step9ListScreen(subject: 'sansu', onlyCustom: true, step: 10);
       default:
         return CategoryScreen(category: cat);
     }
@@ -183,6 +186,18 @@ class SubjectScreen extends StatelessWidget {
         'desc': {'ja': 'つみ木を つんだ かたち・しきを かんせい', 'en': 'Stacked blocks, complete the equations', 'vi': 'Khối gỗ xếp chồng, hoàn thành phép tính'},
         'color': Color(0xFF8D6E63),
         'mode': 'step9m',
+        'subject': 'sansu',
+      });
+    }
+    // 小1後期10を クリアした あと: つみ木・まほうじん・ひっさん の もんだいが ここに くわわる
+    if (Step10.graduated && subject == 'sansu') {
+      list.add(const {
+        'id': 'step10m',
+        'icon': '🔲',
+        'name': {'ja': 'つみ木・まほうじん・ひっさん', 'en': 'Blocks, Magic Squares & Column Math', 'vi': 'Khối gỗ, ô ma thuật & đặt tính'},
+        'desc': {'ja': 'かずの へんしん・まほうじん・ひっさん', 'en': 'Number changes, magic squares, column math', 'vi': 'Biến đổi số, ô ma thuật, đặt tính'},
+        'color': Color(0xFF00897B),
+        'mode': 'step10m',
         'subject': 'sansu',
       });
     }

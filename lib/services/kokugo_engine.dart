@@ -3,6 +3,7 @@ import '../models/kokugo_lesson.dart';
 import 'stroke_data.dart';
 import 'dokkai_data.dart';
 import 'step9.dart';
+import 'step10.dart';
 
 // Bai 国語 (lop 1): viet chu Han (kaki) va viet cach doc (yomi).
 // Kho tu vung va cau vi du do ta tu soan.
@@ -1139,6 +1140,12 @@ class KokugoEngine {
 
   // bunsaku: cac dang bien doi cua tu (de goi y va de tu kiem tra khi go phim)
   static const Map<String, List<String>> _bunForms = {
+    'くやしい': ['くやしい', 'くやしく', 'くやしかった', 'くやしさ', 'くやし'],
+    'あっさり': ['あっさり'],
+    'こいしい': ['こいしい', 'こいしく', 'こいしかった', 'こいしさ', 'こいし'],
+    'おとうさん': ['おとうさん', 'お父さん', 'おとうさま'],
+    'おつかい': ['おつかい', 'お使い'],
+    'はく手': ['はく手', 'はくしゅ', '拍手'],
     'うれしい': ['うれしい', 'うれしく', 'うれしかった', 'うれしさ'],
     'はこ': ['はこ'],
     'ざんねん': ['ざんねん'],
@@ -1219,6 +1226,12 @@ class KokugoEngine {
 
   // bunsaku: nghia cua tu, giai thich de hieu cho tre (ja / en / vi)
   static const Map<String, Map<String, String>> _bunMeaning = {
+    'くやしい': {'ja': 'まけたり うまく いかなかったり して、はらが たつ ような いやな きもち。', 'en': 'The upset feeling when you lose or things do not go well.', 'vi': 'Cảm giác tức tối, ấm ức khi thua hoặc làm không được.'},
+    'あっさり': {'ja': 'じかんが かからず、かんたんに おわる ようす。しつこく ない ようす。', 'en': 'Done easily and quickly; not persistent or heavy.', 'vi': 'Nhanh gọn, dễ dàng; không dai dẳng, không nặng nề.'},
+    'こいしい': {'ja': 'はなれて いる ひとや ばしょに あいたくて、たまらない きもち。', 'en': 'Missing someone or somewhere far away and longing to see them.', 'vi': 'Nhớ, rất muốn gặp người hoặc nơi ở xa.'},
+    'おとうさん': {'ja': 'じぶんの ちち。おとこの おやの こと。', 'en': 'Your father.', 'vi': 'Bố, ba.'},
+    'おつかい': {'ja': 'たのまれて、ものを かいに いったり とどけに いったり する こと。', 'en': 'Going to buy or deliver something because someone asked you to.', 'vi': 'Đi mua hoặc đi giao đồ khi được nhờ.'},
+    'はく手': {'ja': 'よろこびや おうえんの きもちで、りょうてを うちあわせて おとを だす こと。', 'en': 'Clapping your hands to show joy or support.', 'vi': 'Vỗ tay để thể hiện niềm vui hoặc cổ vũ.'},
     'はこ': {'ja': 'ものを いれる しかくい いれもの。', 'en': 'A box; a container for putting things in.', 'vi': 'Cái hộp, vật dùng để đựng đồ.'},
     'ざんねん': {'ja': 'おもった とおりに ならなくて、がっかり する きもち。', 'en': 'The disappointed feeling when things do not go as you hoped.', 'vi': 'Cảm giác tiếc nuối, thất vọng vì việc không như mong muốn.'},
     'あっというま': {'ja': 'とても みじかい じかんの こと。きが つく まえに おわって しまう ようす。', 'en': 'A very short time; over before you notice.', 'vi': 'Khoảng thời gian rất ngắn, chớp mắt đã hết.'},
@@ -1679,6 +1692,362 @@ class KokugoEngine {
     final shift = (i + 1) % l.length; // 0..2
     return [...l.sublist(shift), ...l.sublist(0, shift)];
   }
+
+  // =====================================================================
+  // 小1後期10 (ウィークリーステップ こくご 後期10) の もんだい
+  // ふだんは「小1後期10」から だけ ひらく。ぜんぶ クリアしたら samples(kind) にも くわわる。
+  // =====================================================================
+  static List<KokugoLesson>? _s10cache;
+
+  static KokugoItem _s10Waza(int no, List<KokugoPart> parts, List<String> meaning, List<String> cue) {
+    String two(int k) => '「${meaning[k]}」\n${cue[k]}';
+    return KokugoItem(
+      label: _circ[no],
+      parts: [...parts, _t('\n（${meaning[0]}）')],
+      extra: {
+        'hint': {'ja': two(0), 'en': two(1), 'vi': two(2)},
+      },
+    );
+  }
+
+  // ならびかえ: chunks の ならびかえは ぜんぶ OK。display = がめんに ならぶ じゅん
+  static KokugoItem _s10Narabe(String label, List<String> chunks, String tail, List<String> order, List<String> display) {
+    final accepted = [for (final p in _perms(chunks)) '${p.join()}$tail。'];
+    return KokugoItem(
+      label: label,
+      parts: [
+        KokugoPart('', blank: true, reads: accepted),
+        for (final c in display) KokugoPart(c),
+      ],
+      extra: {'order': [...order, tail]},
+    );
+  }
+
+  static List<KokugoLesson> step10() {
+    final c = _s10cache;
+    if (c != null) return c;
+    final kakiQ = {
+      'ja': 'かん字の もんだいに こたえましょう。かたかなを かん字に なおして、おくりがなを ひらがなで かきましょう。（1ます 1もじ）',
+      'en': 'Change the katakana into kanji and write the okurigana in hiragana (one character per box).',
+      'vi': 'Đổi katakana thành chữ Hán và viết okurigana bằng hiragana (mỗi ô một chữ).',
+    };
+    final yomiQ = {
+      'ja': '――せんの かん字の よみを、（　）に ひらがなで かきましょう。',
+      'en': 'Write the reading of each underlined kanji in hiragana.',
+      'vi': 'Viết cách đọc hiragana của chữ Hán gạch chân vào ngoặc.',
+    };
+    final wazaQ = {
+      'ja': '【大・森・目・山・火・小・先】から えらび、□に あてはまる かん字を かいて ことわざを かんせいさせましょう。おなじ かん字を 二どつかっても かまいません。',
+      'en': 'Choose kanji from 【大・森・目・山・火・小・先】 to complete each proverb. You may use the same kanji twice.',
+      'vi': 'Chọn chữ Hán trong 【大・森・目・山・火・小・先】 để hoàn thành câu tục ngữ. Có thể dùng một chữ hai lần.',
+    };
+    KokugoItem yi(String label, List<KokugoPart> parts) => KokugoItem(label: label, parts: parts);
+    KokugoItem kk(int no, List<KokugoPart> parts) => KokugoItem(label: _circ[no], parts: parts);
+    final out = <KokugoLesson>[
+      // ---------- 1 かん字の もんだい (ページ1) ----------
+      KokugoLesson(
+        id: 'S10K01',
+        title: _s9Title('かん字を かこう ①〜③', 'Write the Kanji 1-3', 'Viết chữ Hán ①〜③'),
+        question: kakiQ,
+        kind: 'kaki',
+        difficulty: 2,
+        items: [
+          _kakiItem(0, '', '雨', 'アマ', 'ぐを ようい する。'),
+          _kakiItem(1, 'ほおを', '赤', 'アカ', 'らめる。'),
+          _kakiItem(2, 'ぞうき', '林', 'バヤシ', ''),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S10K02',
+        title: _s9Title('かん字を かこう ④〜⑥', 'Write the Kanji 4-6', 'Viết chữ Hán ④〜⑥'),
+        question: kakiQ,
+        kind: 'kaki',
+        difficulty: 2,
+        items: [
+          _kakiItem(3, 'きれいな', '夕日', 'ユウ|ヒ', '。'),
+          kk(4, [_b('山', 'ヤマ'), _t('あいの'), _b('村', 'ムラ'), _t('。')]),
+          kk(5, [_b('天', 'アマ'), _t('の'), _b('川', 'ガワ')]),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S10K03',
+        title: _s9Title('かん字を かこう ⑦〜⑨', 'Write the Kanji 7-9', 'Viết chữ Hán ⑦〜⑨'),
+        question: kakiQ,
+        kind: 'kaki',
+        difficulty: 2,
+        items: [
+          _kakiItem(6, 'せきを', '空ける', 'ア|ケ|ル', '。'),
+          _kakiItem(7, 'まちがいを', '正す', 'タダ|ス', '。'),
+          _kakiItem(8, 'やさしい', '青年', 'セイ|ネン', '。'),
+        ],
+      ),
+      // ---------- 2 かん字の もんだい (ページ2) ----------
+      KokugoLesson(
+        id: 'S10K04',
+        title: _s9Title('かん字を かこう（2） ①〜③', 'Write the Kanji (2) 1-3', 'Viết chữ Hán (2) ①〜③'),
+        question: kakiQ,
+        kind: 'kaki',
+        difficulty: 2,
+        items: [
+          kk(0, [_b('力', 'チカラ'), _t('の つよい '), _b('女', 'オンナ'), _t('の'), _b('子', 'コ'), _t('。')]),
+          _kakiItem(1, 'でん', '車', 'シャ', 'に のる。'),
+          _kakiItem(2, 'たこ', '糸', 'イト', ''),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S10K05',
+        title: _s9Title('かん字を かこう（2） ④〜⑥', 'Write the Kanji (2) 4-6', 'Viết chữ Hán (2) ④〜⑥'),
+        question: kakiQ,
+        kind: 'kaki',
+        difficulty: 2,
+        items: [
+          _kakiItem(3, '', '森林', 'シン|リン', 'こうえん'),
+          _kakiItem(4, '', '水田', 'スイ|デン', 'が ひろがる。'),
+          _kakiItem(5, '', '玉手', 'タマ|テ', 'ばこ'),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S10K06',
+        title: _s9Title('かん字を かこう（2） ⑦〜⑨', 'Write the Kanji (2) 7-9', 'Viết chữ Hán (2) ⑦〜⑨'),
+        question: kakiQ,
+        kind: 'kaki',
+        difficulty: 2,
+        items: [
+          _kakiItem(6, 'ふゆの', '気', 'ケ', 'はい。'),
+          _kakiItem(7, 'じょう', '下町', 'カ|マチ', 'を あるく。'),
+          _kakiItem(8, '', '千円', 'セン|エン', 'さつ'),
+        ],
+      ),
+      // ---------- 3 かん字の よみ ----------
+      KokugoLesson(
+        id: 'S10K07',
+        title: _s9Title('かん字の よみ ① (石)', 'Kanji Readings 1 (石)', 'Cách đọc chữ Hán ① (石)'),
+        question: yomiQ,
+        kind: 'yomi',
+        difficulty: 2,
+        items: [
+          yi('①ア', [_t('小'), _y('石', ['いし'])]),
+          yi('①イ', [_t('じ'), _y('石', ['しゃく'])]),
+          yi('①ウ', [_t('ほう'), _y('石', ['せき'])]),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S10K08',
+        title: _s9Title('かん字の よみ ② (力)', 'Kanji Readings 2 (力)', 'Cách đọc chữ Hán ② (力)'),
+        question: yomiQ,
+        kind: 'yomi',
+        difficulty: 2,
+        items: [
+          yi('②ア', [_y('力', ['ちから']), _t('もち')]),
+          yi('②イ', [_y('力', ['りき']), _t('作')]),
+          yi('②ウ', [_t('ど'), _y('力', ['りょく'])]),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S10K09',
+        title: _s9Title('かん字の よみ ③ (正)', 'Kanji Readings 3 (正)', 'Cách đọc chữ Hán ③ (正)'),
+        question: yomiQ,
+        kind: 'yomi',
+        difficulty: 2,
+        items: [
+          yi('③ア', [_y('正', ['せい']), _t('かい')]),
+          yi('③イ', [_y('正', ['しょう']), _t('月')]),
+          yi('③ウ', [_y('正', ['まさ']), _t('ゆめ')]),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S10K10',
+        title: _s9Title('かん字の よみ ④ (空)', 'Kanji Readings 4 (空)', 'Cách đọc chữ Hán ④ (空)'),
+        question: yomiQ,
+        kind: 'yomi',
+        difficulty: 2,
+        items: [
+          yi('①ア', [_t('青'), _y('空', ['ぞら', 'そら'])]),
+          yi('①イ', [_y('空', ['くう']), _t('気')]),
+          yi('①ウ', [_y('空', ['から']), _t('手')]),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S10K11',
+        title: _s9Title('かん字の よみ ⑤ (雨)', 'Kanji Readings 5 (雨)', 'Cách đọc chữ Hán ⑤ (雨)'),
+        question: yomiQ,
+        kind: 'yomi',
+        difficulty: 2,
+        items: [
+          yi('②ア', [_t('大'), _y('雨', ['あめ'])]),
+          yi('②イ', [_y('雨', ['あま']), _t('水')]),
+          yi('②ウ', [_y('雨', ['う']), _t('天')]),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S10K12',
+        title: _s9Title('かん字の よみ ⑥ (白)', 'Kanji Readings 6 (白)', 'Cách đọc chữ Hán ⑥ (白)'),
+        question: yomiQ,
+        kind: 'yomi',
+        difficulty: 2,
+        items: [
+          yi('③ア', [_y('白', ['しろ']), _t('目')]),
+          yi('③イ', [_t('空'), _y('白', ['はく'])]),
+          yi('③ウ', [_y('白', ['しら']), _t('玉')]),
+        ],
+      ),
+      // ---------- 4 ことわざ ----------
+      KokugoLesson(
+        id: 'S10K13',
+        title: _s9Title('ことわざを かんせいさせよう ①', 'Complete the Proverbs 1', 'Hoàn thành tục ngữ ①'),
+        question: wazaQ,
+        kind: 'kaki',
+        difficulty: 3,
+        items: [
+          _s10Waza(
+            0,
+            [_t('かれ木も'), _b('山', ''), _t('のにぎわい')],
+            const [
+              'たとえ つまらない ものでも、ないよりは あった ほうが ましだ。',
+              'Even something worthless is better than nothing.',
+              'Dù là thứ chẳng ra gì, có vẫn còn hơn không.',
+            ],
+            const [
+              'ヒント: かれた 木が 1ぽん あるだけでも、たくさんの ものが あつまる「たかく もりあがった ばしょ」に あれば、にぎやかに 見えるね。ばしょを あらわす かん字を さがそう。',
+              'Hint: Even a single dead tree looks lively when it stands in a big raised place full of things. Look for a kanji for a place.',
+              'Gợi ý: Dù chỉ một cây khô, nếu ở nơi cao lớn nhiều thứ tụ họp thì trông cũng nhộn nhịp. Hãy tìm chữ Hán chỉ địa điểm.',
+            ],
+          ),
+          _s10Waza(
+            1,
+            [_t('木を見て'), _b('森', ''), _t('を見ず')],
+            const [
+              'ものごとの こまかい ところばかりに 気を とられて、ぜんたいが どうなって いるのかを 見うしなう こと。',
+              'Paying so much attention to small details that you lose sight of the whole.',
+              'Chỉ chú ý chi tiết nhỏ mà không nhìn thấy toàn cảnh.',
+            ],
+            const [
+              'ヒント:「木」は 1ぽん（こまかい ところ）。ぜんたいは「木が たくさん あつまった ところ」だよ。そこを あらわす かん字は？',
+              'Hint: 「木」 is one tree (a small detail). The whole is 「a place where many trees gather」. Which kanji is that?',
+              'Gợi ý: 「木」 là một cây (chi tiết nhỏ). Toàn cảnh là 「nơi có nhiều cây tụ lại」. Đó là chữ Hán nào?',
+            ],
+          ),
+          _s10Waza(
+            2,
+            [_t('ころばぬ'), _b('先', ''), _t('のつえ')],
+            const [
+              'しっぱい しないように、ものごとを おこなう まえに よく ちゅういする ことが 大せつだ。',
+              'Be careful before you act so that you do not fail.',
+              'Trước khi làm việc gì, hãy cẩn thận để không bị thất bại.',
+            ],
+            const [
+              'ヒント: つえは「ころぶ まえ」に もって おく ものだね。「まえに」「さきに」と いう いみの かん字は どれかな？',
+              'Hint: You carry a cane 「before you fall」. Which kanji means 「before / ahead」?',
+              'Gợi ý: Gậy chống là thứ mang theo 「trước khi ngã」. Chữ Hán nào mang nghĩa 「trước」?',
+            ],
+          ),
+        ],
+      ),
+      KokugoLesson(
+        id: 'S10K14',
+        title: _s9Title('ことわざを かんせいさせよう ②', 'Complete the Proverbs 2', 'Hoàn thành tục ngữ ②'),
+        question: wazaQ,
+        kind: 'kaki',
+        difficulty: 3,
+        items: [
+          _s10Waza(
+            3,
+            [_b('大', ''), _t('は'), _b('小', ''), _t('をかねる')],
+            const [
+              '大きい ものは、小さい ものの かわりに つかう ことも できる。',
+              'A big thing can also be used in place of a small one.',
+              'Vật lớn cũng có thể dùng thay cho vật nhỏ.',
+            ],
+            const [
+              'ヒント: いみの 中に「大きい もの」と「小さい もの」が でて くるね。「○は ○を かねる」の さいしょは かわりに つかわれる ほう（大きい ほう）だよ。',
+              'Hint: The meaning mentions a 「big thing」 and a 「small thing」. The first blank is the one used instead (the big one).',
+              'Gợi ý: Nghĩa câu có 「vật lớn」 và 「vật nhỏ」. Ô đầu là vật được dùng thay (vật lớn).',
+            ],
+          ),
+          _s10Waza(
+            4,
+            [_b('火', ''), _t('のないところにけむりは立たぬ')],
+            const [
+              'うわさが 立つのは、もとに なる りゆうが あるからだ。',
+              'A rumor spreads because there is some reason behind it.',
+              'Tin đồn xuất hiện là vì có nguyên nhân gốc.',
+            ],
+            const [
+              'ヒント: けむりが でる ときは、かならず「もとに なる もの」が もえて いるよ。けむりの もとに なる ものを あらわす かん字は？',
+              'Hint: Smoke always comes from something burning. Which kanji stands for the source of smoke?',
+              'Gợi ý: Khói luôn bốc ra từ thứ đang cháy. Chữ Hán nào chỉ nguồn gốc của khói?',
+            ],
+          ),
+          _s10Waza(
+            5,
+            [_t('よわり'), _b('目', ''), _t('にたたり'), _b('目', '')],
+            const [
+              'こまって いる ときに、さらに こまった ことや、さいなんが おこる こと。',
+              'When you are already in trouble and something even worse happens.',
+              'Đã gặp khó khăn lại còn gặp thêm chuyện rắc rối, tai họa.',
+            ],
+            const [
+              'ヒント:「ひどい □に あう」と いう いいかたを おもいだそう。からだの ぶぶんを あらわす かん字で、2つとも おなじ かん字が 入るよ。',
+              'Hint: Think of the phrase 「to have a terrible □ (experience)」. Both blanks take the same kanji, a part of the body.',
+              'Gợi ý: Hãy nhớ cách nói 「gặp phải □ tồi tệ」. Cả hai ô đều là cùng một chữ Hán chỉ bộ phận cơ thể.',
+            ],
+          ),
+        ],
+      ),
+      // ---------- 5 入れかえて 文を つくろう ----------
+      KokugoLesson(
+        id: 'S10K15',
+        title: _s9Title('ことばを 入れかえて 文を つくろう', 'Rearrange the Words into a Sentence', 'Sắp xếp từ thành câu'),
+        question: {
+          'ja': '〈れい〉あそびました／たろうは／たのしく／犬と → たろうは、犬と たのしく あそびました。　つぎの ことばを 入れかえて、いみの とおる 文を つくりましょう。',
+          'en': 'Rearrange the words into a sentence that makes sense. (Example: たろうは、犬と たのしく あそびました。)',
+          'vi': 'Sắp xếp các từ thành câu có nghĩa. (Ví dụ: たろうは、犬と たのしく あそびました。)',
+        },
+        kind: 'narabe',
+        difficulty: 3,
+        items: [
+          _s10Narabe(
+            '(1)',
+            const ['おかあさんが', 'わたしに', 'おいしいクッキーを'],
+            'つくってくれました',
+            const ['おかあさんが', 'わたしに', 'おいしい', 'クッキーを'],
+            const ['おいしい', 'おかあさんが', 'つくってくれました', 'クッキーを', 'わたしに'],
+          ),
+          _s10Narabe(
+            '(2)',
+            const ['おまわりさんが', 'パトカーで', 'にげるどろぼうを'],
+            'おいかけました',
+            const ['おまわりさんが', 'パトカーで', 'にげる', 'どろぼうを'],
+            const ['どろぼうを', 'パトカーで', 'おいかけました', 'おまわりさんが', 'にげる'],
+          ),
+        ],
+      ),
+      // ---------- 6 ことばを つかって 文を つくろう ----------
+      for (var n = 0; n < 2; n++)
+        KokugoLesson(
+          id: 'S10K${16 + n}',
+          title: _s9Title('ことばを つかって 文を つくろう ${n + 1}', 'Write a Sentence with the Words ${n + 1}',
+              'Đặt câu với từ cho sẵn ${n + 1}'),
+          question: questionFor('bunsaku'),
+          kind: 'bunsaku',
+          difficulty: 3,
+          items: [
+            for (var i = 0; i < 2; i++)
+              _bunItem('(${n * 2 + i + 1})', _s10BunBook[n * 2 + i][0] as String, _s10BunBook[n * 2 + i][1] as String,
+                  (_s10BunBook[n * 2 + i][2] as List).cast<String>()),
+          ],
+        ),
+    ];
+    _s10cache = out;
+    return out;
+  }
+
+  static const List<List<dynamic>> _s10BunBook = [
+    ['くやしい', 'あっさり', ['しあいに あっさり まけて、くやしい きもちに なった。', 'あっさり ことわられて、くやしかった。']],
+    ['こいしい', 'おとうさん', ['りょこうに いって いる おとうさんが こいしく なった。', 'とおくに いる おとうさんが こいしい。']],
+    ['あんしん', 'おつかい', ['はじめての おつかいが できて、あんしんした。', 'おつかいを むじに おえて あんしんした。']],
+    ['まんぞく', 'はく手', ['はく手を もらって、まんぞくした。', 'はっぴょうが おわり、まんぞくして はく手を おくった。']],
+  ];
 
   static List<KokugoLesson>? _cache;
 
@@ -2520,6 +2889,10 @@ class KokugoEngine {
       // 小1後期9を ぜんぶ クリアしたら、ふつうの 国語の カテゴリーに くわわる
       if (Step9.graduated)
         for (final s in step9())
+          if (s.kind == kind) s,
+      // 小1後期10も おなじ
+      if (Step10.graduated)
+        for (final s in step10())
           if (s.kind == kind) s,
     ];
   }

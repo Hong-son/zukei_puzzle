@@ -5,11 +5,27 @@ import '../services/locale_service.dart';
 import '../services/progress_service.dart';
 import '../services/reward_service.dart';
 import '../services/step9.dart';
+import '../services/step10.dart';
+
+// 小1後期9 / 小1後期10 の どちらを ひらくか (step = 9 | 10)
+bool _graduated(int step) => step == 10 ? Step10.graduated : Step9.graduated;
+List<S9Entry> _entries(int step) => step == 10 ? Step10.entries() : Step9.entries();
+int _doneCount(int step, ProgressService ps, String subject) =>
+    step == 10 ? Step10.doneCount(ps, subject) : Step9.doneCount(ps, subject);
+Set<String> _customIds(int step) => step == 10
+    ? Step10.customIds
+    : <String>{
+        for (final l in Step9.tsumiki) l.id,
+        for (final l in Step9.eqLessons) l.id,
+        for (final l in Step9.shikis) l.id,
+        Step9.shikiFree.id,
+      };
 
 // 小1後期9: 算数 / 国語 の 2つの サブカテゴリー
 class Step9HomeScreen extends StatelessWidget {
   final Map<String, dynamic> info;
-  const Step9HomeScreen({super.key, required this.info});
+  final int step;
+  const Step9HomeScreen({super.key, required this.info, this.step = 9});
 
   static const Map<String, Map<String, dynamic>> _subs = {
     'sansu': {
@@ -58,7 +74,7 @@ class Step9HomeScreen extends StatelessWidget {
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
         ),
-        if (Step9.graduated) _graduatedBanner(lang),
+        if (_graduated(step)) _graduatedBanner(lang),
         Expanded(
           child: Align(
             alignment: Alignment.topCenter,
@@ -75,7 +91,7 @@ class Step9HomeScreen extends StatelessWidget {
                     GestureDetector(
                       onTap: () => Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => Step9ListScreen(subject: e.key)),
+                        MaterialPageRoute(builder: (_) => Step9ListScreen(subject: e.key, step: step)),
                       ),
                       child: Container(
                         decoration: BoxDecoration(
@@ -92,7 +108,7 @@ class Step9HomeScreen extends StatelessWidget {
                               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)),
                           const SizedBox(height: 4),
                           Text(
-                            '${Step9.doneCount(progress, e.key)} / ${Step9.entries().where((x) => x.subject == e.key).length}',
+                            '${_doneCount(step, progress, e.key)} / ${_entries(step).where((x) => x.subject == e.key).length}',
                             style: const TextStyle(fontSize: 16, color: Colors.white70, fontWeight: FontWeight.bold),
                           ),
                         ]),
@@ -128,7 +144,8 @@ Widget _graduatedBanner(String lang) => Container(
 class Step9ListScreen extends StatelessWidget {
   final String subject;
   final bool onlyCustom;
-  const Step9ListScreen({super.key, required this.subject, this.onlyCustom = false});
+  final int step;
+  const Step9ListScreen({super.key, required this.subject, this.onlyCustom = false, this.step = 9});
 
   @override
   Widget build(BuildContext context) {
@@ -137,14 +154,16 @@ class Step9ListScreen extends StatelessWidget {
     context.watch<Challenge>(); // 🌙 の ひょうじを こうしん
     final color = subject == 'sansu' ? const Color(0xFF4CAF50) : const Color(0xFF5C6BC0);
     final doneLabel = lang == 'ja' ? 'かいクリア' : lang == 'en' ? 'times cleared' : 'lần hoàn thành';
-    final customIds = <String>{for (final l in Step9.tsumiki) l.id, for (final l in Step9.eqLessons) l.id, for (final l in Step9.shikis) l.id, Step9.shikiFree.id};
+    final customIds = _customIds(step);
     final list = [
-      for (final e in Step9.entries())
+      for (final e in _entries(step))
         if (e.subject == subject && (!onlyCustom || customIds.contains(e.id))) e,
     ];
     final name = onlyCustom
-        ? (lang == 'ja' ? 'つみ木・しき' : (lang == 'en' ? 'Blocks & Equations' : 'Khối gỗ & phép tính'))
-        : (subject == 'sansu' ? '算数' : '国語') + (lang == 'ja' ? '  小1後期9' : '  (小1後期9)');
+        ? (step == 10
+            ? (lang == 'ja' ? 'つみ木・まほうじん・ひっさん' : (lang == 'en' ? 'Blocks, Magic Squares & Column Math' : 'Khối gỗ, ô ma thuật & đặt tính'))
+            : (lang == 'ja' ? 'つみ木・しき' : (lang == 'en' ? 'Blocks & Equations' : 'Khối gỗ & phép tính')))
+        : (subject == 'sansu' ? '算数' : '国語') + (lang == 'ja' ? '  小1後期$step' : '  (小1後期$step)');
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9C4),
       appBar: AppBar(

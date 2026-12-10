@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../widgets/elapsed_timer.dart';
 import '../widgets/clock_face.dart';
 import '../widgets/hint_dialog.dart';
+import '../widgets/math_hint_widgets.dart';
 import '../services/hint_tips.dart';
 import '../models/clock_lesson.dart';
 import '../services/reward_service.dart';
@@ -119,6 +120,87 @@ class _ClockGameScreenState extends State<ClockGameScreen> {
             : 'Có chỗ chưa đúng. Hãy xem lại các kim nhé');
   }
 
+  // ---- かんがえかた ヒント (この もんだいの じこくで せつめい) ----
+  void _showFreeHint(String lang) {
+    final open = [for (var i = 0; i < _qs.length; i++) if (!_ok(i)) i];
+    if (open.isEmpty) {
+      HintTips.show(context, lang, 'clock');
+      return;
+    }
+    if (open.length == 1) {
+      _openFreeHint(open.first, lang);
+      return;
+    }
+    showDialog(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(hintTr(lang, 'どの もんだいの ヒント？', 'Which question?', 'Gợi ý cho câu nào?')),
+        children: [
+          for (final i in open)
+            SimpleDialogOption(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _openFreeHint(i, lang);
+              },
+              child: Text(
+                  _qs[i].type == 'set'
+                      ? '(${i + 1})  ${_qs[i].hour}じ ${_qs[i].minute == 0 ? 'ちょうど' : ClockEngine.minuteText(_qs[i].minute)}'
+                      : '(${i + 1})  ${hintTr(lang, 'ながい はりを かく', 'Draw the long hand', 'Vẽ kim dài')}',
+                  style: const TextStyle(fontSize: 18)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _openFreeHint(int i, String lang) {
+    HintLadder.tipSeen = true;
+    final q = _qs[i];
+    final h = q.hour, m = q.minute;
+    final nh = h % 12 + 1;
+    final k = m ~/ 5;
+    final String timeJa = m == 0 ? '$hじ ちょうど' : (m == 30 ? '$hじ 30ぷん (はん)' : '$hじ ${ClockEngine.minuteText(m)}');
+    final String timeEn = m == 0 ? "$h o'clock" : '$h:${m.toString().padLeft(2, '0')}';
+    final lines = <String>[];
+    if (q.type == 'set') {
+      lines.add(hintTr(lang, 'この もんだいの じこくは「$timeJa」。みじかい はりと ながい はりを 1ぽんずつ あわせよう。',
+          'This question is 「$timeEn」. Set the short hand and the long hand one at a time.',
+          'Câu này là 「$timeEn」. Đặt lần lượt kim ngắn và kim dài.'));
+      lines.add(m == 0
+          ? hintTr(lang, '① ながい はり: 「ちょうど」は「12」の ところ。', '1. Long hand: 「o\'clock」 means it points to 「12」.', '1. Kim dài: 「giờ đúng」 thì chỉ số 「12」.')
+          : m == 30
+              ? hintTr(lang, '① ながい はり: 「30ぷん」は 5ぷん×6 だから「6」の ところ。', '1. Long hand: 30 minutes = 5 × 6, so it points to 「6」.', '1. Kim dài: 30 phút = 5 × 6 nên chỉ số 「6」.')
+              : hintTr(lang, '① ながい はり: すうじ 1つが 5ふん。$mふん = 5 × $k だから「$k」の ところ。', '1. Long hand: each number is 5 minutes. $m minutes = 5 × $k, so point to 「$k」.', '1. Kim dài: mỗi số là 5 phút. $m phút = 5 × $k nên chỉ số 「$k」.'));
+      lines.add(m == 0
+          ? hintTr(lang, '② みじかい はり: 「$h」の すうじに ぴったり のせるよ。', '2. Short hand: put it exactly on 「$h」.', '2. Kim ngắn: đặt đúng vào số 「$h」.')
+          : m == 30
+              ? hintTr(lang, '② みじかい はり: 「$h」と「$nh」の ちょうど まんなかに おくよ。', '2. Short hand: exactly halfway between 「$h」 and 「$nh」.', '2. Kim ngắn: đặt chính giữa 「$h」 và 「$nh」.')
+              : hintTr(lang, '② みじかい はり: 「$h」を すこし すぎた ところ。${m < 30 ? '「$h」の ほうが ちかいよ。' : '「$nh」に ちかづいて いるよ。'}', '2. Short hand: a little past 「$h」. ${m < 30 ? 'It is still closer to $h.' : 'It is getting close to $nh.'}', '2. Kim ngắn: vừa qua số 「$h」. ${m < 30 ? 'Còn gần số $h hơn.' : 'Đã gần tới số $nh.'}'));
+      lines.add(hintTr(lang, 'したの とけいは この じこくの みほん。おなじに なるように うごかして みよう！', 'The clock below is a model of this time. Try to make yours look the same!', 'Đồng hồ dưới đây là mẫu của giờ này. Hãy chỉnh cho giống nhé!'));
+    } else {
+      lines.add(hintTr(lang, 'ながい はりが ない とけいだよ。まず「みじかい はり」を よく 見よう。', 'There is no long hand. First look carefully at the short hand.', 'Đồng hồ không có kim dài. Trước hết hãy nhìn kỹ kim ngắn.'));
+      lines.add(m == 0
+          ? hintTr(lang, 'みじかい はりは「$h」の すうじに ぴったり のって いるね。だから「$hじ ちょうど」。ながい はりは「12」だよ。', 'The short hand sits exactly on 「$h」, so it is 「$h o\'clock」. The long hand points to 12.', 'Kim ngắn nằm đúng trên số 「$h」 nên là 「$h giờ đúng」. Kim dài chỉ số 12.')
+          : m == 30
+              ? hintTr(lang, 'みじかい はりは「$h」と「$nh」の ちょうど まんなか。だから「$hじ はん (30ぷん)」。ながい はりは「6」だよ。', 'The short hand is halfway between 「$h」 and 「$nh」, so it is 「$h:30」. The long hand points to 6.', 'Kim ngắn ở chính giữa 「$h」 và 「$nh」 nên là 「$h:30」. Kim dài chỉ số 6.')
+              : hintTr(lang, 'みじかい はりは「$h」を すこし すぎて いるね。だから「$hじ なんぷん」。「$nh」じ では ないよ。', 'The short hand is a little past 「$h」, so it is 「$h and some minutes」, not $nh.', 'Kim ngắn vừa qua số 「$h」 nên là 「$h giờ và vài phút」, chưa phải $nh giờ.'));
+      lines.add(hintTr(lang, 'ながい はりの すうじ 1つは 5ふん。「1」→5ふん、「2」→10ぷん、「3」→15ふん…と かぞえよう。', 'Each number on the long hand is 5 minutes: 1 → 5, 2 → 10, 3 → 15 ...', 'Mỗi số của kim dài là 5 phút: 1 → 5, 2 → 10, 3 → 15 ...'));
+      if (m != 0 && m != 30) {
+        lines.add(hintTr(lang, '${m < 30 ? '「$h」から すこししか すすんで いないから、30ぷん より ちいさい かずだよ。' : '「$nh」の ちかくまで すすんで いるから、30ぷん より おおきい かずだよ。'}', '${m < 30 ? 'It has only moved a little past $h, so the minutes are less than 30.' : 'It is close to $nh, so the minutes are more than 30.'}', '${m < 30 ? 'Mới qua số $h một chút nên số phút nhỏ hơn 30.' : 'Đã gần tới số $nh nên số phút lớn hơn 30.'}'));
+      }
+    }
+    final visual = Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFFFE082), width: 2)),
+      child: ClockFace(
+        size: 160,
+        hourAngle: ClockEngine.hourAngle(h, m),
+        minuteAngle: q.type == 'set' ? ClockEngine.minuteAngle(m) : null,
+      ),
+    );
+    showDialog(context: context, builder: (_) => KidHintDialog(lang: lang, text: lines.join('\n'), extra: visual));
+  }
+
   // 💡 (ton sao): dat san kim dai dung cua cau chua dung + giai thich cach doc
   void _onHint() {
     final rs = context.read<RewardService>();
@@ -127,7 +209,7 @@ class _ClockGameScreenState extends State<ClockGameScreen> {
       context: context,
       builder: (_) => HintDialog(full: true, onSelect: (opt) async {
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'clock');
+          _showFreeHint(lang);
           return;
         }
         var target = -1;

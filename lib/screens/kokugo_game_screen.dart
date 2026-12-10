@@ -145,7 +145,21 @@ class _KokugoGameScreenState extends State<KokugoGameScreen> {
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'kanji');
+          // 1もんずつ ヒントが ある レッスン (ことわざ など): まだ とけて いない もんだいの ヒントを ならべる
+          final tl = context.read<LocaleService>().lang;
+          final lines = <String>[];
+          for (var i = 0; i < items.length; i++) {
+            final h = items[i].extra['hint'];
+            if (h is Map && !_locked[i]) {
+              lines.add('${items[i].label} ${h[tl] ?? h['ja'] ?? ''}');
+            }
+          }
+          if (lines.isNotEmpty) {
+            HintLadder.tipSeen = true;
+            showDialog(context: context, builder: (_) => KidHintDialog(lang: tl, text: lines.join('\n')));
+            return;
+          }
+          HintTips.show(context, tl, 'kanji');
           return;
         }
         // chon cau dau tien chua xong va chua co goi y
