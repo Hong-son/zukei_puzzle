@@ -9,6 +9,7 @@ import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
 import '../services/hint_tips.dart';
+import '../services/kokugo_hints_gen.dart';
 import 'reward_screen.dart';
 
 // ぶんを つくろう: cham cac tu de xep thanh cau co nghia, cuoi cau cham 「。」.
@@ -100,7 +101,9 @@ class _KokugoNarabeScreenState extends State<KokugoNarabeScreen> {
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'narabe');
+          if (!KokugoHintGen.show(context, lang, widget.lesson, skip: {for (var i = 0; i < widget.lesson.items.length; i++) if (_isCorrect(i)) i})) {
+            HintTips.show(context, lang, 'narabe');
+          }
           return;
         }
         var target = -1;

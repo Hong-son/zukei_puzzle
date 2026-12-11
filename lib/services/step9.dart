@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/book_dokkai.dart';
 import '../models/calc_lesson.dart';
 import '../models/kokugo_lesson.dart';
 import '../models/step9_lesson.dart';
+import '../screens/book_dokkai_screen.dart';
 import '../screens/calc_game_screen.dart';
 import '../screens/eq_group_screen.dart';
 import '../screens/shiki_game_screen.dart';
@@ -36,6 +38,7 @@ class S9Entry {
 class Step9 {
   static const _prefKey = 'step9_graduated';
   static bool graduated = false;
+  static const String bookId = BookData.kowareta; // 本の どっかい (国語の とくべつな もんだい)
 
   static Future<void> load() async {
     try {
@@ -332,6 +335,16 @@ class Step9 {
         builder: (_) => LessonOpener.kokugoScreen(k),
       ));
     }
+    // 本の ような どっかい (えらぶ・ならべる 式の 記述もんだい)
+    out.add(S9Entry(
+      id: BookData.kowareta1000.id,
+      subject: 'kokugo',
+      title: BookData.kowareta1000.title,
+      count: BookData.kowareta1000.qs.length,
+      difficulty: BookData.kowareta1000.difficulty,
+      icon: '📚',
+      builder: (_) => BookDokkaiScreen(lesson: BookData.kowareta1000),
+    ));
     return out;
   }
 

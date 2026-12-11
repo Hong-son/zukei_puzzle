@@ -1310,6 +1310,17 @@ class KokugoEngine {
     'えいが': {'ja': 'おおきな スクリーンに うつして 見せる、うごく ものがたりや えいぞう。', 'en': 'A movie shown on a big screen.', 'vi': 'Phim chiếu trên màn ảnh lớn.'},
   };
 
+  // かん字の よみかたの こうほ (ヒント用)
+  static List<String> yomiCandidates(String kanji) {
+    final out = <String>[];
+    for (final e in _yomiBank[kanji] ?? const <List<String>>[]) {
+      for (var i = 2; i < e.length; i++) {
+        if (!out.contains(e[i])) out.add(e[i]);
+      }
+    }
+    return out;
+  }
+
   static String bunMeaning(String w, String lang) => _bunMeaning[w]?[lang] ?? '';
 
   // Cac dang cua tu (ke ca chinh no): de tu kiem tra va goi y
@@ -2037,10 +2048,62 @@ class KokugoEngine {
                   (_s10BunBook[n * 2 + i][2] as List).cast<String>()),
           ],
         ),
+      // ---------- 7 ことばを ふやそう (気もち) ----------
+      for (var n = 0; n < 2; n++)
+        KokugoLesson(
+          id: 'S10K${18 + n}',
+          title: _s9Title('ことばを ふやそう ${n + 1}', 'Grow Your Words ${n + 1}', 'Mở rộng từ vựng ${n + 1}'),
+          question: {
+            'ja': 'つぎの 文を よんで、――せんの ときの 気もちを かんがえましょう。こたえは、□の 中に ひらがなを 一文字ずつ 入れて かんせいさせましょう。',
+            'en': 'Read the sentence and think about the feeling at the underlined part. Write one hiragana in each box to complete the word.',
+            'vi': 'Đọc câu và nghĩ xem cảm xúc ở chỗ gạch chân là gì. Viết mỗi ô một chữ hiragana để hoàn thành từ.',
+          },
+          kind: 'kaki',
+          difficulty: 3,
+          items: [
+            for (var i = 0; i < 2; i++) _s9FeelItem(n * 2 + i, _s10Feel[n * 2 + i]),
+          ],
+        ),
     ];
     _s10cache = out;
     return out;
   }
+
+  // ことばを ふやそう (後期10): [まえの 文, ──せんの 文, だれの 気もち, さいしょの 1もじ, □に かく ぶぶん, あとに つづく ことば]
+  static const List<List<String>> _s10Feel = [
+    [
+      'まい日みんなでリレーのれんしゅうをがんばったのに、うんどうかいでまけてしまった。ぼくはだれにも見られないように、',
+      '校ていのすみでないた。',
+      'ぼく',
+      'く',
+      'やしい',
+      '',
+    ],
+    [
+      'とうきょうにひっこしてから、十年もおおさかのおじいちゃんにあっていない。',
+      'ふとこえがききたくなって、わたしはでんわすることにした。',
+      'わたし',
+      'こ',
+      'いしい',
+      '',
+    ],
+    [
+      'おかあさんによばれてリビングにいくと中、つくえのあしに小ゆびをぶつけた。いたかったけれど、ぼくはしんぱいするおかあさんにへい気なふりをしてみせた。',
+      'おかあさんはほっとしていた。',
+      'おかあさん',
+      'あ',
+      'んしん',
+      'する',
+    ],
+    [
+      'わたしはおとうさんのたん生日にケーキをつくった。それをたべたおとうさんがしあわせそうなかおをしているのを見て、',
+      'わたしはえがおになった。',
+      'わたし',
+      'ま',
+      'んぞく',
+      'する',
+    ],
+  ];
 
   static const List<List<dynamic>> _s10BunBook = [
     ['くやしい', 'あっさり', ['しあいに あっさり まけて、くやしい きもちに なった。', 'あっさり ことわられて、くやしかった。']],

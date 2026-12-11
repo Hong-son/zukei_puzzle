@@ -19,6 +19,7 @@ Set<String> _customIds(int step) => step == 10
         for (final l in Step9.eqLessons) l.id,
         for (final l in Step9.shikis) l.id,
         Step9.shikiFree.id,
+        Step9.bookId,
       };
 
 // 小1後期9: 算数 / 国語 の 2つの サブカテゴリー
@@ -160,7 +161,9 @@ class Step9ListScreen extends StatelessWidget {
         if (e.subject == subject && (!onlyCustom || customIds.contains(e.id))) e,
     ];
     final name = onlyCustom
-        ? (step == 10
+        ? (subject == 'kokugo'
+            ? (lang == 'ja' ? '本の どっかい' : (lang == 'en' ? 'Book Reading' : 'Đọc hiểu truyện'))
+            : step == 10
             ? (lang == 'ja' ? 'つみ木・まほうじん・ひっさん' : (lang == 'en' ? 'Blocks, Magic Squares & Column Math' : 'Khối gỗ, ô ma thuật & đặt tính'))
             : (lang == 'ja' ? 'つみ木・しき' : (lang == 'en' ? 'Blocks & Equations' : 'Khối gỗ & phép tính')))
         : (subject == 'sansu' ? '算数' : '国語') + (lang == 'ja' ? '  小1後期$step' : '  (小1後期$step)');

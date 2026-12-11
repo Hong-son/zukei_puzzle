@@ -9,6 +9,7 @@ import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
 import '../services/hint_tips.dart';
+import '../services/kokugo_hints_gen.dart';
 import '../widgets/word_comic.dart';
 import '../services/word_help.dart';
 import 'reward_screen.dart';
@@ -148,7 +149,14 @@ class _KokugoRuigiScreenState extends State<KokugoRuigiScreen> {
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'ruigi');
+          final doneI = <int>{};
+          for (var r = 0; r < _cells.length; r++) {
+            final m = _matchPair(r);
+            if (m >= 0) doneI.add(m);
+          }
+          if (!KokugoHintGen.show(context, lang, widget.lesson, skip: doneI)) {
+            HintTips.show(context, lang, 'ruigi');
+          }
           return;
         }
         final done = <int>{};

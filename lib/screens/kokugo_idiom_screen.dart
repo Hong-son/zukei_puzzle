@@ -9,6 +9,7 @@ import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
 import '../services/hint_tips.dart';
+import '../services/kokugo_hints_gen.dart';
 import '../widgets/word_comic.dart';
 import '../services/word_help.dart';
 import '../widgets/kana_pad.dart';
@@ -118,7 +119,9 @@ class _KokugoIdiomScreenState extends State<KokugoIdiomScreen> {
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'idiom');
+          if (!KokugoHintGen.show(context, lang, widget.lesson, skip: {for (var i = 0; i < widget.lesson.items.length; i++) if (_isRight(i)) i})) {
+            HintTips.show(context, lang, 'idiom');
+          }
           return;
         }
         int target = -1;

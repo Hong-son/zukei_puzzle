@@ -10,6 +10,7 @@ import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
 import '../services/hint_tips.dart';
+import '../services/kokugo_hints_gen.dart';
 import '../widgets/kana_pad.dart';
 import '../widgets/ruby_text.dart';
 import 'reward_screen.dart';
@@ -159,7 +160,9 @@ class _KokugoGameScreenState extends State<KokugoGameScreen> {
             showDialog(context: context, builder: (_) => KidHintDialog(lang: tl, text: lines.join('\n')));
             return;
           }
-          HintTips.show(context, tl, 'kanji');
+          if (!KokugoHintGen.show(context, tl, widget.lesson, skip: {for (var i = 0; i < items.length; i++) if (_locked[i]) i})) {
+            HintTips.show(context, tl, 'kanji');
+          }
           return;
         }
         // chon cau dau tien chua xong va chua co goi y

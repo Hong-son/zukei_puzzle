@@ -9,6 +9,7 @@ import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
 import '../services/hint_tips.dart';
+import '../services/kokugo_hints_gen.dart';
 import '../widgets/word_comic.dart';
 import '../services/word_help.dart';
 import '../services/kokugo_hints9.dart';
@@ -200,7 +201,9 @@ class _KokugoShijiScreenState extends State<KokugoShijiScreen> {
           return;
         }
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'shiji');
+          if (!KokugoHintGen.show(context, lang, widget.lesson, skip: {for (var i = 0; i < widget.lesson.items.length; i++) if (_sel[i] >= 0 && _opts(i)[_sel[i]] == _answer(i)) i})) {
+            HintTips.show(context, lang, 'shiji');
+          }
           return;
         }
         var target = -1;

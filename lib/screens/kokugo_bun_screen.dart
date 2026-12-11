@@ -10,6 +10,7 @@ import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
 import '../services/hint_tips.dart';
+import '../services/kokugo_hints_gen.dart';
 import '../widgets/word_comic.dart';
 import '../services/word_help.dart';
 import 'reward_screen.dart';
@@ -66,7 +67,9 @@ class _KokugoBunScreenState extends State<KokugoBunScreen> {
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'bun');
+          if (!KokugoHintGen.show(context, lang, widget.lesson)) {
+            HintTips.show(context, lang, 'bun');
+          }
           return;
         }
         final ok = await HintLadder.commit(rs, opt);

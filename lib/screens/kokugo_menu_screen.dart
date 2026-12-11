@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../services/locale_service.dart';
 import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
+import '../services/step9.dart';
+import 'step9_screen.dart';
 import 'kokugo_category_screen.dart';
 
 class KokugoMenuScreen extends StatelessWidget {
@@ -106,8 +108,23 @@ class KokugoMenuScreen extends StatelessWidget {
     },
   ];
 
+  // 小1後期9を ぜんぶ クリアした あとに くわわる「本の どっかい」
+  static const Map<String, dynamic> bookTile = {
+    'id': 'book',
+    'kinds': <String>[],
+    'icon': '📚',
+    'name': {'ja': '本の どっかい', 'en': 'Book Reading', 'vi': 'Đọc hiểu truyện'},
+    'desc': {
+      'ja': 'おはなしを よんで、えらんだり ならべたり して こたえよう',
+      'en': 'Read a story and answer by choosing and arranging',
+      'vi': 'Đọc truyện và trả lời bằng cách chọn, sắp xếp'
+    },
+    'color': Color(0xFF5C6BC0),
+  };
+
   @override
   Widget build(BuildContext context) {
+    final tiles = <Map<String, dynamic>>[...kinds, if (Step9.graduated) bookTile];
     final lang = context.watch<LocaleService>().lang;
     final progress = context.watch<ProgressService>();
     final catName = (category['name'] as Map<String, String>)[lang] ?? '';
@@ -141,12 +158,17 @@ class KokugoMenuScreen extends StatelessWidget {
                   mainAxisSpacing: 16,
                   childAspectRatio: 1.0,
                 ),
-                itemCount: kinds.length,
+                itemCount: tiles.length,
                 itemBuilder: (context, i) {
-                  final k = kinds[i];
+                  final k = tiles[i];
                   final ks = (k['kinds'] as List).cast<String>();
                   var total = 0;
                   var done = 0;
+                  final isBook = k['id'] == 'book';
+                  if (isBook) {
+                    total = 1;
+                    done = progress.isDone(Step9.bookId) ? 1 : 0;
+                  }
                   for (final kd in ks) {
                     final all = [
                       ...KokugoEngine.samples(kd),
@@ -159,7 +181,9 @@ class KokugoMenuScreen extends StatelessWidget {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => KokugoCategoryScreen(category: category, tile: k),
+                        builder: (_) => isBook
+                            ? const Step9ListScreen(subject: 'kokugo', onlyCustom: true)
+                            : KokugoCategoryScreen(category: category, tile: k),
                       ),
                     ),
                     child: Container(

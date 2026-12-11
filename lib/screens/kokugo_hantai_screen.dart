@@ -9,6 +9,7 @@ import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
 import '../services/hint_tips.dart';
+import '../services/kokugo_hints_gen.dart';
 import '../widgets/kana_pad.dart';
 import 'reward_screen.dart';
 
@@ -153,7 +154,15 @@ class _KokugoHantaiScreenState extends State<KokugoHantaiScreen> {
       context: context,
       builder: (_) => HintDialog(onSelect: (opt) async {
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'hantai');
+          final doneW = <String>{};
+          for (var r = 0; r < _cells.length; r++) {
+            final w = _cells[r][0] + _cells[r][1];
+            if (_valid[w] != null && _valid[w] == _read[r].trim()) doneW.add(w);
+          }
+          final skipH = <int>{for (var i = 0; i < widget.lesson.items.length; i++) if (doneW.contains(widget.lesson.items[i].firstBlank.text)) i};
+          if (!KokugoHintGen.show(context, lang, widget.lesson, skip: skipH)) {
+            HintTips.show(context, lang, 'hantai');
+          }
           return;
         }
         // chon mot tu chua duoc viet dung o dong nao

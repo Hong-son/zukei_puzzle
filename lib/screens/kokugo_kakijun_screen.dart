@@ -9,6 +9,7 @@ import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
 import '../services/hint_tips.dart';
+import '../services/kokugo_hints_gen.dart';
 import '../widgets/stroke_canvas.dart';
 import 'reward_screen.dart';
 
@@ -90,7 +91,9 @@ class _KokugoKakijunScreenState extends State<KokugoKakijunScreen> {
       context: context,
       builder: (_) => HintDialog(full: true, onSelect: (opt) async {
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'kakijun');
+          if (!KokugoHintGen.show(context, lang, widget.lesson, skip: {for (var i = 0; i < widget.lesson.items.length; i++) if (_ans[i] == (widget.lesson.items[i].extra['i'] as num).toInt()) i})) {
+            HintTips.show(context, lang, 'kakijun');
+          }
           return;
         }
         var target = -1;

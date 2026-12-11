@@ -3,6 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/kokugo_lesson.dart';
 import '../models/step9_lesson.dart';
 import '../models/step10_lesson.dart';
+import '../models/kasa_lesson.dart';
+import '../screens/kasa_screen.dart';
 import '../screens/fill_puzzle_screen.dart';
 import '../screens/shiki_free_screen.dart';
 import '../screens/tsumiki_game_screen.dart';
@@ -306,6 +308,29 @@ class Step10 {
     difficulty: 3,
   );
 
+  // かさを くらべよう (さんすうじっけんしつ): ますの かずで 水の かさを くらべる
+  static final KasaLesson kasa = KasaLesson(
+    id: 'S10M09',
+    title: _t('かさを くらべよう', 'Compare the Volume', 'So sánh thể tích nước'),
+    question: _t(
+      'ますの かずを かぞえて、水の かさを くらべましょう。',
+      'Count the squares and compare the amounts of water.',
+      'Hãy đếm số ô vuông để so sánh lượng nước.',
+    ),
+    tanks: const [
+      [1, 1],
+      [2, 1],
+      [2, 2],
+      [3, 2],
+      [3, 4],
+    ],
+    cups: const [6, 8, 7, 5, 9],
+    ratioPair: const [3, 1],
+    sumPair: const [1, 2],
+    cupRank: 2,
+    difficulty: 2,
+  );
+
   static List<FillLesson> get fills => [henshin, magic1, magic2, hissan1, hissan2];
 
   // ---------- ぜんぶの いちらん ----------
@@ -333,6 +358,15 @@ class Step10 {
       difficulty: shikiFree.difficulty,
       icon: '🔢',
       builder: (_) => ShikiFreeScreen(lesson: shikiFree),
+    ));
+    out.add(S9Entry(
+      id: kasa.id,
+      subject: 'sansu',
+      title: kasa.title,
+      count: 3,
+      difficulty: kasa.difficulty,
+      icon: '💧',
+      builder: (_) => KasaScreen(lesson: kasa),
     ));
     out.add(_fill(hissan1, '🧮'));
     out.add(_fill(hissan2, '🧮'));
@@ -380,6 +414,7 @@ class Step10 {
         for (final l in tsumiki) l.id,
         for (final l in fills) l.id,
         shikiFree.id,
+        kasa.id,
       };
 
   static S9Entry? byId(String id) {

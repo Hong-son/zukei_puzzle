@@ -9,6 +9,7 @@ import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../widgets/hint_dialog.dart';
 import '../services/hint_tips.dart';
+import '../services/kokugo_hints_gen.dart';
 import '../widgets/word_comic.dart';
 import '../widgets/ruby_text.dart';
 import '../services/word_help.dart';
@@ -140,7 +141,9 @@ class _KokugoWordScreenState extends State<KokugoWordScreen> {
       context: context,
       builder: (_) => HintDialog(full: true, onSelect: (opt) async {
         if (!opt.reveal) {
-          HintTips.show(context, context.read<LocaleService>().lang, 'word');
+          if (!KokugoHintGen.show(context, lang, widget.lesson, skip: {for (var i = 0; i < widget.lesson.items.length; i++) if (_ok(i)) i})) {
+            HintTips.show(context, lang, 'word');
+          }
           return;
         }
         var target = -1;
