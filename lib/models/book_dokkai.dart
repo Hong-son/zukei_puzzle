@@ -55,8 +55,10 @@ class BookQ {
   final List<BookOpt> opts2;
   final String answer; // extract: こたえの ひらがな
   final List<String> order; // arrange: ただしい ならび (id)
+  final List<List<String>> alsoOk; // arrange: ほかに ただしいと する ならび
   final List<BookFrame> frames; // build
   final int maxPick; // build: 1つの わくで えらべる かず
+  final bool optional; // レベルアップ: やらなくても よい。できたら ⭐ ボーナス
   const BookQ({
     required this.id,
     required this.label,
@@ -70,8 +72,10 @@ class BookQ {
     this.opts2 = const [],
     this.answer = '',
     this.order = const [],
+    this.alsoOk = const [],
     this.frames = const [],
     this.maxPick = 2,
+    this.optional = false,
   });
 }
 
@@ -213,7 +217,7 @@ class BookData {
       [
         BookSeg(
             '「いや、できるかもしれない。いやいや、きっとできる。たとえば、こわれた10の楽器《がっき》で、一つの楽器《がっき》になろう。10がだめなら15で、15がだめなら20で、一つの楽器《がっき》になるんだ」',
-            hl: 'q3,lv'),
+            hl: 'q3,q4,lv'),
       ],
       '"No, maybe we can. No, no, we surely can. For example, let ten broken instruments become one instrument. If ten is not enough, then fifteen; if fifteen is not enough, then twenty, to become one instrument."',
       '"Không, có thể làm được đấy. Không, chắc chắn làm được. Ví dụ, 10 nhạc cụ hỏng cùng thành một nhạc cụ. Nếu 10 chưa đủ thì 15, nếu 15 chưa đủ thì 20, cùng thành một nhạc cụ."',
@@ -335,6 +339,51 @@ class BookData {
         BookOpt('r4', 'ハープに わらわれて', 'because the harp laughed at it', 'vì bị đàn hạc cười'),
       ],
     ),
+    // ---------- (問1) ----------
+    BookQ(
+      id: 'lv1',
+      label: 'レベルアップ(問1)',
+      kind: 'build',
+      optional: true,
+      prompt: l3(
+        '――せん①「チェロは、しょんぼりとしていいました」とありますが、このときのチェロはどんな気《き》もちですか。（レベルアップ: 3つの わくを つないで、もっと くわしく こたえよう）',
+        'Line ① says "The cello said, looking dejected." How does the cello feel at this time? (Level up: connect the three frames and answer in more detail)',
+        'Gạch chân ① nói "Cello nói với vẻ buồn thiu". Lúc này cello có cảm xúc thế nào? (Level up: nối 3 khung lại và trả lời chi tiết hơn)',
+      ),
+      hint: l3(
+        'ひかって いる ところと、そのまえを 見よう。ながい こたえは、できごとを じゅんばんに つなぐと つくれるよ。\n① 月に なにを いわれたかな？\n② チェロは なにを して しまったかな？\n③ そのあと、どんな 気もちに なったかな？\n1つずつ えらんで、つなげよう。',
+        'Look at the highlighted part and what comes before. A long answer links events in order.\n① What did the moon say?\n② What did the cello end up doing?\n③ How did it feel afterwards?\nChoose one from each frame and connect them.',
+        'Hãy xem phần được tô sáng và đoạn trước nó. Câu trả lời dài là nối các sự việc theo thứ tự.\n① Mặt trăng đã nói gì?\n② Cello đã làm gì?\n③ Sau đó cảm xúc ra sao?\nChọn mỗi khung một cụm rồi nối lại.',
+      ),
+      hl: 'q1',
+      maxPick: 1,
+      frames: [
+        BookFrame(l3('① きっかけ', '① What started it', '① Khởi đầu'), const [
+          BookOpt('lv111', 'チェロは、月に「こわれた 楽器の そうこだな」と いわれて、', 'the moon said "a warehouse of broken instruments," and the cello,', 'mặt trăng nói "kho nhạc cụ hỏng nhỉ", và cello', ok: true),
+          BookOpt('lv112', 'こわれて いる ことを 月に 見られて、', 'the moon saw that it was broken, and the cello', 'bị mặt trăng nhìn thấy chỗ hỏng, và cello', ok: true),
+          BookOpt('lv113', '月が まどから のぞいて きて おどろき、', 'the moon peeked in the window, startling the cello,', 'mặt trăng nhìn vào cửa sổ làm cello giật mình,', ok: true),
+          BookOpt('lv114', 'チェロは、月に ほめられて、', 'the moon praised the cello, and the cello', 'mặt trăng khen cello, và cello'),
+          BookOpt('lv115', 'チェロは、ハープに わらわれて、', 'the harp laughed at the cello, and the cello', 'đàn hạc cười cello, và cello'),
+          BookOpt('lv116', 'チェロは、ほかの 楽器に おこされて、', 'other instruments woke the cello, and the cello', 'các nhạc cụ khác đánh thức cello, và cello'),
+        ]),
+        BookFrame(l3('② して しまった こと', '② What it ended up doing', '② Điều đã làm'), const [
+          BookOpt('lv121', 'あわてて、ひびわれた せなかを かくし、', 'hurriedly hid its cracked back,', 'vội vàng giấu cái lưng bị nứt,', ok: true),
+          BookOpt('lv122', '「こわれて なんか いません」と うそを いって しまい、', 'lied and said "we are not broken at all,"', 'lỡ nói dối "chúng tôi không hỏng chút nào",', ok: true),
+          BookOpt('lv123', 'まぶしそうに 月を ながめながら、うそを ついて しまい、', 'gazing at the moon, dazzled, ended up lying,', 'vừa nhìn mặt trăng chói mắt vừa lỡ nói dối,', ok: true),
+          BookOpt('lv124', 'まどから 月に とびついて、', 'jumped at the moon through the window,', 'nhảy tới mặt trăng qua cửa sổ,'),
+          BookOpt('lv125', '月を おいはらい、', 'chased the moon away,', 'đuổi mặt trăng đi,'),
+          BookOpt('lv126', 'すてきな えんそうを はじめて、', 'began a wonderful performance,', 'bắt đầu một buổi biểu diễn tuyệt vời,'),
+        ]),
+        BookFrame(l3('③ そのあとの 気もち', '③ The feeling afterwards', '③ Cảm xúc sau đó'), const [
+          BookOpt('lv131', '月が いって しまった あと、うしろめたい 気もちに なった。', 'after the moon left, it felt guilty.', 'sau khi mặt trăng đi, cello thấy áy náy.', ok: true),
+          BookOpt('lv132', 'うそを ついた ことが むねに ひっかかり、うしろめたい 気もちで しょんぼりして いる。', 'the lie weighed on its heart, and it felt guilty and dejected.', 'lời nói dối cứ day dứt, cello buồn thiu và áy náy.', ok: true),
+          BookOpt('lv133', '「こわれて いないなんて うそを いって しまった」と、うしろめたく おもって いる。', 'it felt guilty, thinking "I lied that I am not broken."', 'cello áy náy nghĩ "mình đã nói dối là không hỏng".', ok: true),
+          BookOpt('lv134', 'うまく ごまかせて、ほっと して いる。', 'it managed to fool the moon and felt relieved.', 'cello lừa được mặt trăng nên nhẹ nhõm.'),
+          BookOpt('lv135', 'うそが うまく いき、とても うれしい 気もちだ。', 'the lie worked, and it felt very happy.', 'lời nói dối trót lọt nên rất vui.'),
+          BookOpt('lv136', 'つよい 月に おこって、はらを たてて いる。', 'it was angry at the powerful moon.', 'cello giận mặt trăng mạnh mẽ.'),
+        ]),
+      ],
+    ),
     // ---------- 問2 ----------
     BookQ(
       id: 'q2',
@@ -407,6 +456,51 @@ class BookData {
       ],
       order: const ['a', 'b', 'c'],
     ),
+    // ---------- (問4) ----------
+    BookQ(
+      id: 'lv4',
+      label: 'レベルアップ(問4)',
+      kind: 'build',
+      optional: true,
+      prompt: l3(
+        '――せん④「おどりあがってよろこびました」とありますが、このときの 楽器《がっき》たちは どんな 気《き》もちですか。（レベルアップ: 3つの わくを つないで、もっと くわしく こたえよう）',
+        'Line ④ says "They jumped up and down for joy." How do the instruments feel? (Level up: connect the three frames and answer in more detail)',
+        'Gạch chân ④ nói "Họ nhảy lên vui mừng". Các nhạc cụ có cảm xúc thế nào? (Level up: nối 3 khung lại và trả lời chi tiết hơn)',
+      ),
+      hint: l3(
+        'ひかって いる ところと、たいこの ことばを 見よう。\n① どんな きっかけが あったかな？\n② 楽器たちは、どんな ことを つづけたかな？\n③ やっと どう なって、どんな 気もちに なったかな？\n1つずつ えらんで、つなげよう。',
+        'Look at the highlighted part and the drum\'s words.\n① What got them started?\n② What did the instruments keep doing?\n③ What finally happened, and how did they feel?\nChoose one from each frame and connect them.',
+        'Hãy xem phần được tô sáng và lời của cái trống.\n① Điều gì là khởi đầu?\n② Các nhạc cụ đã tiếp tục làm gì?\n③ Cuối cùng chuyện gì xảy ra và họ cảm thấy thế nào?\nChọn mỗi khung một cụm rồi nối lại.',
+      ),
+      hl: 'q3,q4',
+      maxPick: 1,
+      frames: [
+        BookFrame(l3('① きっかけ', '① What started it', '① Khởi đầu'), const [
+          BookOpt('lv411', 'たいこが「みんなで 一つの 楽器に なろう」と いい、', 'the drum said "Let\'s become one instrument together,"', 'trống nói "Cùng nhau thành một nhạc cụ nào",', ok: true),
+          BookOpt('lv412', 'ビオラが「めいあんだわ」と いって くれて、', 'the viola said "That is a fine idea,"', 'viola nói "Ý hay đấy",', ok: true),
+          BookOpt('lv413', '「できるかもしれない」と おもえる ように なり、', 'they came to think "maybe we can do it,"', 'họ bắt đầu nghĩ "có lẽ mình làm được",', ok: true),
+          BookOpt('lv414', '月に ほめて もらいたくて、', 'wanting the moon to praise them,', 'muốn được mặt trăng khen,'),
+          BookOpt('lv415', 'こわれた ところが ひとりでに なおって、', 'their broken parts healed by themselves,', 'chỗ hỏng tự lành,'),
+          BookOpt('lv416', 'しなければ おこられるので、', 'they would be scolded if they did not,', 'vì không làm sẽ bị mắng,'),
+        ]),
+        BookFrame(l3('② つづけた こと', '② What they kept doing', '② Điều họ đã tiếp tục'), const [
+          BookOpt('lv421', 'みんなが あつまって、まいにち れんしゅうを つづけ、', 'they gathered and kept practicing every day,', 'mọi người tụ lại và luyện tập mỗi ngày,', ok: true),
+          BookOpt('lv422', 'さいしょは うまく いかなくても、あきらめずに れんしゅうして、', 'even when it did not go well at first, they practiced without giving up,', 'dù lúc đầu không suôn sẻ vẫn luyện tập không bỏ cuộc,', ok: true),
+          BookOpt('lv423', '「もっと やさしい 音を」と、おたがいに こえを かけあって、', 'they called out to each other "a softer sound,"', 'họ hô nhau "âm dịu hơn nữa nhé",', ok: true),
+          BookOpt('lv424', 'ほかの 楽器と きょうそうして、', 'they competed with other instruments,', 'họ thi đua với các nhạc cụ khác,'),
+          BookOpt('lv425', 'ねむって ばかり いて、', 'they just kept sleeping,', 'họ cứ ngủ mãi,'),
+          BookOpt('lv426', 'そうこから でて いこうと して、', 'they tried to leave the warehouse,', 'họ cố rời khỏi kho,'),
+        ]),
+        BookFrame(l3('③ やっと…きもち', '③ At last... the feeling', '③ Cuối cùng... cảm xúc'), const [
+          BookOpt('lv431', 'やっと 音が でたので、とても うれしい 気もちに なった。', 'at last a sound came out, and they felt very happy.', 'cuối cùng phát ra âm thanh nên họ rất vui.', ok: true),
+          BookOpt('lv432', '「できた」と わかり、うれしくて おどりあがった。', 'they realized "we did it," and jumped for joy.', 'họ nhận ra "được rồi" và nhảy lên vì vui.', ok: true),
+          BookOpt('lv433', 'れんしゅうが みのって、みんなで よろこびあった。', 'their practice paid off and they rejoiced together.', 'luyện tập có kết quả và họ cùng vui mừng.', ok: true),
+          BookOpt('lv434', '月に ほめられて、てれくさい 気もちに なった。', 'the moon praised them and they felt shy.', 'được mặt trăng khen nên họ ngượng.'),
+          BookOpt('lv435', 'こわれた ところが なおり、ほっと した。', 'their broken parts were fixed and they felt relieved.', 'chỗ hỏng được sửa nên họ nhẹ nhõm.'),
+          BookOpt('lv436', 'れんしゅうが いやに なり、おこった。', 'they got sick of practicing and became angry.', 'họ chán luyện tập nên giận.'),
+        ]),
+      ],
+    ),
     // ---------- 問5 ----------
     BookQ(
       id: 'q5',
@@ -446,9 +540,10 @@ class BookData {
     ),
     // ---------- レベルアップ ----------
     BookQ(
-      id: 'lv',
-      label: 'レベルアップ',
+      id: 'lv5',
+      label: 'レベルアップ(問5)',
       kind: 'build',
+      optional: true,
       prompt: l3(
         '作者《さくしゃ》が この おはなしを よんだ 人に つたえたい ことは どんな ことだろう？ 3つの わくから ことばを えらんで、文しょうを つくろう。',
         'What does the author want to tell the readers of this story? Choose phrases from the three frames and build a paragraph.',

@@ -4,6 +4,7 @@ import '../services/locale_service.dart';
 import '../services/progress_service.dart';
 import '../services/kokugo_engine.dart';
 import '../services/step9.dart';
+import '../services/step10.dart';
 import 'step9_screen.dart';
 import 'kokugo_category_screen.dart';
 
@@ -110,7 +111,7 @@ class KokugoMenuScreen extends StatelessWidget {
 
   // 小1後期9を ぜんぶ クリアした あとに くわわる「本の どっかい」
   static const Map<String, dynamic> bookTile = {
-    'id': 'book',
+    'id': 'book9',
     'kinds': <String>[],
     'icon': '📚',
     'name': {'ja': '本の どっかい', 'en': 'Book Reading', 'vi': 'Đọc hiểu truyện'},
@@ -122,9 +123,23 @@ class KokugoMenuScreen extends StatelessWidget {
     'color': Color(0xFF5C6BC0),
   };
 
+  // 小1後期10を ぜんぶ クリアした あとに くわわる「本の どっかい」
+  static const Map<String, dynamic> bookTile10 = {
+    'id': 'book10',
+    'kinds': <String>[],
+    'icon': '🌉',
+    'name': {'ja': '本の どっかい (後期10)', 'en': 'Book Reading (Step 10)', 'vi': 'Đọc hiểu truyện (後期10)'},
+    'desc': {
+      'ja': 'おはなしを よんで、えらんだり ならべたり して こたえよう',
+      'en': 'Read a story and answer by choosing and arranging',
+      'vi': 'Đọc truyện và trả lời bằng cách chọn, sắp xếp'
+    },
+    'color': Color(0xFF3949AB),
+  };
+
   @override
   Widget build(BuildContext context) {
-    final tiles = <Map<String, dynamic>>[...kinds, if (Step9.graduated) bookTile];
+    final tiles = <Map<String, dynamic>>[...kinds, if (Step9.graduated) bookTile, if (Step10.graduated) bookTile10];
     final lang = context.watch<LocaleService>().lang;
     final progress = context.watch<ProgressService>();
     final catName = (category['name'] as Map<String, String>)[lang] ?? '';
@@ -164,10 +179,11 @@ class KokugoMenuScreen extends StatelessWidget {
                   final ks = (k['kinds'] as List).cast<String>();
                   var total = 0;
                   var done = 0;
-                  final isBook = k['id'] == 'book';
+                  final isBook = (k['id'] as String).startsWith('book');
+                  final bookStep = k['id'] == 'book10' ? 10 : 9;
                   if (isBook) {
                     total = 1;
-                    done = progress.isDone(Step9.bookId) ? 1 : 0;
+                    done = progress.isDone(bookStep == 10 ? Step10.bookId : Step9.bookId) ? 1 : 0;
                   }
                   for (final kd in ks) {
                     final all = [
@@ -182,7 +198,7 @@ class KokugoMenuScreen extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (_) => isBook
-                            ? const Step9ListScreen(subject: 'kokugo', onlyCustom: true)
+                            ? Step9ListScreen(subject: 'kokugo', onlyCustom: true, step: bookStep)
                             : KokugoCategoryScreen(category: category, tile: k),
                       ),
                     ),

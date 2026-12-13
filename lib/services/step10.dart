@@ -3,7 +3,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/kokugo_lesson.dart';
 import '../models/step9_lesson.dart';
 import '../models/step10_lesson.dart';
+import '../models/book_dokkai_tsuribashi.dart';
 import '../models/kasa_lesson.dart';
+import '../screens/book_dokkai_screen.dart';
 import '../screens/kasa_screen.dart';
 import '../screens/fill_puzzle_screen.dart';
 import '../screens/shiki_free_screen.dart';
@@ -19,6 +21,7 @@ import 'step9.dart';
 class Step10 {
   static const _prefKey = 'step10_graduated';
   static bool graduated = false;
+  static const String bookId = BookDataTsuri.id; // 本の どっかい「つりばしわたれ」
 
   static Future<void> load() async {
     try {
@@ -381,6 +384,16 @@ class Step10 {
         builder: (_) => LessonOpener.kokugoScreen(k),
       ));
     }
+    // 本の ような どっかい (えらぶ・ならべる 式の 記述もんだい)
+    out.add(S9Entry(
+      id: BookDataTsuri.tsuribashi.id,
+      subject: 'kokugo',
+      title: BookDataTsuri.tsuribashi.title,
+      count: BookDataTsuri.tsuribashi.qs.length,
+      difficulty: BookDataTsuri.tsuribashi.difficulty,
+      icon: '🌉',
+      builder: (_) => BookDokkaiScreen(lesson: BookDataTsuri.tsuribashi),
+    ));
     return out;
   }
 
@@ -415,6 +428,7 @@ class Step10 {
         for (final l in fills) l.id,
         shikiFree.id,
         kasa.id,
+        bookId,
       };
 
   static S9Entry? byId(String id) {

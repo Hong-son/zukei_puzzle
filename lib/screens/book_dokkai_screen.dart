@@ -43,6 +43,14 @@ class _BookDokkaiScreenState extends State<BookDokkaiScreen> {
 
   BookDokkai get _l => widget.lesson;
 
+  // ひからせる グループ (カンマで ふくすう) と ぶんしょうの グループが 1つでも かさなれば ひからせる
+  bool _isOn(String? segHl) {
+    final h = _hl;
+    if (h == null || segHl == null) return false;
+    final a = h.split(',');
+    return segHl.split(',').any(a.contains);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -98,20 +106,23 @@ class _BookDokkaiScreenState extends State<BookDokkaiScreen> {
   bool _correct(BookQ q) {
     switch (q.kind) {
       case 'feel':
-        final f = q.opts.firstWhere((o) => o.ok);
-        final r = q.opts2.firstWhere((o) => o.ok);
-        return _s1[q.id] == f.id && _s2[q.id] == r.id;
+        final f = _find(q.opts, _s1[q.id]);
+        final r = _find(q.opts2, _s2[q.id]);
+        return f != null && r != null && f.ok && r.ok;
       case 'extract':
         return _extOf(q).join() == q.answer;
       case 'choice':
         return q.opts.any((o) => o.ok && o.id == _ch[q.id]);
       case 'arrange':
         final a = _arrOf(q);
-        if (a.length != q.order.length) return false;
-        for (var i = 0; i < a.length; i++) {
-          if (a[i] != q.order[i]) return false;
+        bool same(List<String> x) {
+          if (a.length != x.length) return false;
+          for (var i = 0; i < a.length; i++) {
+            if (a[i] != x[i]) return false;
+          }
+          return true;
         }
-        return true;
+        return same(q.order) || q.alsoOk.any(same);
       case 'build':
         final sets = _bldOf(q);
         for (var i = 0; i < q.frames.length; i++) {
@@ -170,12 +181,15 @@ class _BookDokkaiScreenState extends State<BookDokkaiScreen> {
     });
   }
 
+  bool _started(BookQ q) => _bldOf(q).any((s) => s.isNotEmpty);
+
   String _labels(Iterable<BookQ> qs) => qs.map((q) => q.label).join('・');
 
   // ---------- こたえあわせ ----------
   Future<void> _onCheck() async {
     final lang = context.read<LocaleService>().lang;
-    final missing = _l.qs.where((q) => !_answered(q)).toList();
+    final req = _l.qs.where((q) => !q.optional).toList();
+    final missing = req.where((q) => !_answered(q)).toList();
     if (missing.isNotEmpty) {
       // ぜんぶ こたえる まえでも ヒントの ボタンは つかえる ように する (こたえを みる ズルには ならない)
       if (HintLadder.tries < 1) {
@@ -191,30 +205,43 @@ class _BookDokkaiScreenState extends State<BookDokkaiScreen> {
     }
     _tries++;
     Cheer.onWrong(context, _tries);
-    final wrongQs = _l.qs.where((q) => !_correct(q)).toList();
+    // レベルアップは やらなくても よい。でも はじめたら ぜんぶの わくを うめて ただしく しよう
+    final bonusQs = _l.qs.where((q) => q.optional && _started(q)).toList();
+    final wrongQs = [
+      for (final q in _l.qs)
+        if (!q.optional ? !_correct(q) : (_started(q) && !(_answered(q) && _correct(q)))) q,
+    ];
     setState(() => _wrong = {for (final q in wrongQs) q.id});
     if (wrongQs.isEmpty) {
+      final bonus = bonusQs.length;
       final stars = RewardService.calcStars(_tries);
       final rs = context.read<RewardService>();
       final ps = context.read<ProgressService>();
-      await rs.addReward(stars);
+      await rs.addReward(stars + (HintLadder.revealedAnswer ? 0 : bonus));
       await ps.markCompleted(_l.id);
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => RewardScreen(tries: _tries, starsEarned: stars)),
+        MaterialPageRoute(builder: (_) => RewardScreen(tries: _tries, starsEarned: stars + (HintLadder.revealedAnswer ? 0 : bonus))),
       );
       return;
     }
-    _snack(_t(
-        lang,
-        'ちがう ところが あるよ: ${_labels(wrongQs)}。もういちど たしかめよう',
-        'Something is wrong: ${_labels(wrongQs)}. Check again',
-        'Có chỗ chưa đúng: ${_labels(wrongQs)}. Hãy kiểm tra lại nhé'));
+    final onlyBonus = wrongQs.every((q) => q.optional);
+    _snack(onlyBonus
+        ? _t(
+            lang,
+            'レベルアップに ちがう ところが あるよ: ${_labels(wrongQs)}。なおすか、「やめる」を おしてね',
+            'Something is wrong in the level-up: ${_labels(wrongQs)}. Fix it or press "Skip"',
+            'Phần level up có chỗ chưa đúng: ${_labels(wrongQs)}. Hãy sửa hoặc bấm "Bỏ qua"')
+        : _t(
+            lang,
+            'ちがう ところが あるよ: ${_labels(wrongQs)}。もういちど たしかめよう',
+            'Something is wrong: ${_labels(wrongQs)}. Check again',
+            'Có chỗ chưa đúng: ${_labels(wrongQs)}. Hãy kiểm tra lại nhé'));
   }
 
   // ---------- ヒント ----------
-  Future<BookQ?> _pickQ(String title) {
+  Future<BookQ?> _pickQ(String title, {bool reveal = false}) {
     return showDialog<BookQ>(
       context: context,
       builder: (ctx) => SimpleDialog(
@@ -222,6 +249,7 @@ class _BookDokkaiScreenState extends State<BookDokkaiScreen> {
         children: [
           Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
             for (final q in _l.qs)
+              if (!(reveal && q.optional))
               SizedBox(
                 height: 46,
                 child: ElevatedButton(
@@ -247,10 +275,9 @@ class _BookDokkaiScreenState extends State<BookDokkaiScreen> {
   }
 
   void _scrollToHl() {
-    final h = _hl;
-    if (h == null) return;
+    if (_hl == null) return;
     for (var i = 0; i < _l.paras.length; i++) {
-      final hit = _l.paras[i].segs.any((s) => s.hl != null && s.hl!.split(',').contains(h));
+      final hit = _l.paras[i].segs.any((s) => _isOn(s.hl));
       if (!hit) continue;
       final c = _pKeys[i].currentContext;
       if (c != null) {
@@ -271,7 +298,7 @@ class _BookDokkaiScreenState extends State<BookDokkaiScreen> {
           final title = opt.reveal
               ? _t(lang, 'どの もんだいの こたえを みる？', 'Which answer do you want to see?', 'Con muốn xem đáp án câu nào?')
               : _t(lang, 'どの もんだいの ヒントを みる？', 'Which question do you want a hint for?', 'Con muốn xem gợi ý câu nào?');
-          final q = await _pickQ(title);
+          final q = await _pickQ(title, reveal: opt.reveal);
           if (q == null || !mounted) return;
           if (!opt.reveal) {
             await _freeHint(q, lang);
@@ -374,7 +401,7 @@ class _BookDokkaiScreenState extends State<BookDokkaiScreen> {
 
   // ---------- おはなし ----------
   List<InlineSpan> _segSpans(BookSeg s, TextStyle base) {
-    final on = _hl != null && s.hl != null && s.hl!.split(',').contains(_hl);
+    final on = _isOn(s.hl);
     final out = <InlineSpan>[];
     if (s.mark != null) {
       out.add(TextSpan(text: s.mark, style: base.copyWith(fontWeight: FontWeight.bold, color: const Color(0xFFD32F2F))));
@@ -575,11 +602,21 @@ class _BookDokkaiScreenState extends State<BookDokkaiScreen> {
     return Column(children: [
       for (final o in q.opts)
         _full(_chip(o, lang,
-            prefix: '${o.id}　',
+            prefix: 'アイウエ'.contains(o.id) ? '${o.id}　' : '',
             sel: _ch[q.id] == o.id,
             locked: lock,
             onTap: lock ? null : () => _set(q, () => _ch[q.id] = o.id))),
     ]);
+  }
+
+  // 「。」で おわる かけらの あとには「、」を いれない
+  String _joinPieces(List<String> list) {
+    final b = StringBuffer();
+    for (var i = 0; i < list.length; i++) {
+      if (i > 0 && !list[i - 1].endsWith('。')) b.write('、');
+      b.write(list[i]);
+    }
+    return b.toString();
   }
 
   int _gcd(int a, int b) => b == 0 ? a : _gcd(b, a % b);
@@ -626,7 +663,7 @@ class _BookDokkaiScreenState extends State<BookDokkaiScreen> {
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final o in bank) _chip(o, lang, sel: false, onTap: lock ? null : () => _set(q, () => placed.add(o.id))),
       ]),
-      if (placed.isNotEmpty) _preview(lang, [for (final id in placed) _find(q.opts, id)!.ja].join('、')),
+      if (placed.isNotEmpty) _preview(lang, _joinPieces([for (final id in placed) _find(q.opts, id)!.ja])),
     ]);
   }
 
@@ -638,7 +675,7 @@ class _BookDokkaiScreenState extends State<BookDokkaiScreen> {
       for (var i = 0; i < q.frames.length; i++)
         for (final o in q.frames[i].opts)
           if (sets[i].contains(o.id)) o.ja,
-    ].join(' ');
+    ].join('');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(
         _t(lang, 'どの わくからも 1つ いじょう えらぼう (1つの わくで ${q.maxPick}つ まで)',
@@ -702,10 +739,29 @@ class _BookDokkaiScreenState extends State<BookDokkaiScreen> {
         Row(children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-            decoration: BoxDecoration(color: const Color(0xFFBF5B3A), borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(
+                color: q.optional ? const Color(0xFF7E57C2) : const Color(0xFFBF5B3A), borderRadius: BorderRadius.circular(8)),
             child: Text(q.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
           ),
+          if (q.optional)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Text(
+                _t(lang, 'できたら ⭐ ボーナス！(やらなくても OK)', 'Bonus ⭐ if you can! (optional)', 'Làm được sẽ có thêm ⭐! (không bắt buộc)'),
+                style: const TextStyle(fontSize: 12, color: Color(0xFF7E57C2), fontWeight: FontWeight.bold),
+              ),
+            ),
           const Spacer(),
+          if (q.optional && _started(q))
+            TextButton(
+              onPressed: () => setState(() {
+                for (final x in _bldOf(q)) {
+                  x.clear();
+                }
+                _wrong.remove(q.id);
+              }),
+              child: Text(_t(lang, 'やめる', 'Skip', 'Bỏ qua')),
+            ),
           if (wrong) const Icon(Icons.error_outline, color: Colors.orange),
           if (locked) const Icon(Icons.lightbulb, color: Colors.amber),
         ]),
