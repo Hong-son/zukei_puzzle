@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../widgets/elapsed_timer.dart';
 import '../widgets/hint_dialog.dart';
 import '../widgets/eq_sym.dart';
-import '../widgets/scratch_pad.dart';
 import '../models/step9_lesson.dart';
 import '../services/hint_tips.dart';
 import '../services/reward_service.dart';
@@ -166,7 +165,6 @@ class _EqGroupScreenState extends State<EqGroupScreen> {
                     for (final e in grp.eqs) EqSym.rich(e.text, 24),
                   ]),
                 ),
-                pinned: ScratchPad(lang: lang),
               ),
             );
             return;

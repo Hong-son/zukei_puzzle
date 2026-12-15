@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../widgets/elapsed_timer.dart';
 import '../widgets/hint_dialog.dart';
+import '../widgets/scratch_pad.dart'; // HissanGrid
 import '../services/hint_tips.dart';
-import '../widgets/scratch_pad.dart';
 import '../models/calc_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
@@ -193,7 +193,6 @@ class _CalcGameScreenState extends State<CalcGameScreen> {
             ),
             if (_items[i].visual != null) _HsVisual(kind: _items[i].visual!),
           ]),
-          pinned: ScratchPad(lang: lang),
         ),
       );
       return;
@@ -263,7 +262,6 @@ class _CalcGameScreenState extends State<CalcGameScreen> {
           ),
           if (gridW != null) gridW,
         ]),
-        pinned: ScratchPad(lang: lang),
       ),
     );
   }

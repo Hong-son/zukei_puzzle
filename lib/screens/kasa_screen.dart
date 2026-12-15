@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../widgets/elapsed_timer.dart';
 import '../widgets/hint_dialog.dart';
-import '../widgets/scratch_pad.dart';
 import '../models/kasa_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
@@ -177,7 +176,7 @@ class _KasaScreenState extends State<KasaScreen> {
     HintLadder.tipSeen = true;
     showDialog(
       context: context,
-      builder: (_) => KidHintDialog(lang: lang, text: _hintText(q, lang), pinned: ScratchPad(lang: lang)),
+      builder: (_) => KidHintDialog(lang: lang, text: _hintText(q, lang)),
     );
   }
 

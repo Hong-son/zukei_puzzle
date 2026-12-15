@@ -5,11 +5,41 @@
 //   solution = せいかい (1つ)
 // kind: 'henshin' (やじるしで かずが かわる) / 'magic' (まほうじん) / 'hissan' (ひっさんの □ に かずを 入れる)
 
+// まほうじんの うごく ヒントの 1ステップ。
+//   cmp: 2つの せん (a, b) を くらべ、どちらにも ある ます common を とりのぞいて target の かずを みつける
+//   total: line の 3つを 足して ごうけいを みせる
+// ますの ばんごうは 0〜8 (うえから したへ、ひだりから みぎへ)。la/lb = [ja, en, vi] の せんの なまえ
+class MagicStep {
+  final List<int> a;
+  final List<int> b;
+  final int common;
+  final int target;
+  final List<String> la;
+  final List<String> lb;
+  final bool total;
+  const MagicStep.cmp({
+    required this.a,
+    required this.b,
+    required this.common,
+    required this.target,
+    required this.la,
+    required this.lb,
+  }) : total = false;
+  const MagicStep.total({required List<int> line, required this.la})
+      : a = line,
+        b = const [],
+        common = -1,
+        target = -1,
+        lb = const [],
+        total = true;
+}
+
 class FillPuzzle {
   final String kind;
   final List<int?> given;
   final List<int> solution;
   final Map<String, String>? hint; // てがきの ヒント (henshin いがい)
+  final List<MagicStep>? steps; // まほうじんの うごく ヒント
   // henshin
   final List<List<String>> arrows; // ぎょうごとの やじるし ('A' ＋3 / 'B' −2 / 'C' −3)
   final List<int> rowLen; // ぎょうごとの かずの こすう
@@ -23,6 +53,7 @@ class FillPuzzle {
     required this.given,
     required this.solution,
     this.hint,
+    this.steps,
     this.arrows = const [],
     this.rowLen = const [],
     this.ruleArrow,
@@ -73,12 +104,18 @@ class FillPuzzle {
   }
 
   // ---------- まほうじん ----------
-  factory FillPuzzle.magic({required List<int> grid, required List<int> solution, required Map<String, String> hint}) {
+  factory FillPuzzle.magic({
+    required List<int> grid,
+    required List<int> solution,
+    required Map<String, String> hint,
+    List<MagicStep>? steps,
+  }) {
     return FillPuzzle._(
       kind: 'magic',
       given: [for (final g in grid) g == 0 ? null : g],
       solution: solution,
       hint: hint,
+      steps: steps,
     );
   }
 

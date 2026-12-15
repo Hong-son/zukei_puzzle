@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../widgets/elapsed_timer.dart';
 import '../widgets/hint_dialog.dart';
-import '../widgets/scratch_pad.dart';
+import '../widgets/magic_hint_anim.dart';
 import '../models/step10_lesson.dart';
 import '../services/reward_service.dart';
 import '../services/locale_service.dart';
@@ -180,8 +180,11 @@ class _FillPuzzleScreenState extends State<FillPuzzleScreen> {
       builder: (_) => KidHintDialog(
         lang: lang,
         text: h[lang] ?? h['ja'] ?? '',
-        extra: (p.kind == 'henshin' && p.ruleArrow == null) ? _legend(lang) : null,
-        pinned: ScratchPad(lang: lang),
+        extra: (p.kind == 'henshin' && p.ruleArrow == null)
+            ? _legend(lang)
+            : (p.kind == 'magic' && p.steps != null)
+                ? MagicHintAnim(lang: lang, given: p.given, steps: p.steps!)
+                : null,
       ),
     );
   }
