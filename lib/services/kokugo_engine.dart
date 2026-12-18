@@ -76,9 +76,9 @@ class KokugoEngine {
     }
     if (kind == 'bunsaku') {
       return {
-        'ja': '【 】の 中の ことばを つかって、文を つくりましょう。ことばは かたちを かえても かまいません。',
-        'en': 'Write a sentence using the two words in 【 】. You may change the form of the words.',
-        'vi': 'Dùng hai từ trong 【 】 để tự đặt câu. Được phép đổi dạng của từ.',
+        'ja': '【 】の 中の ことばを つかって、文を つくりましょう。ことばの カードを じゅんばんに おして、ぶんに しよう。',
+        'en': 'Make a sentence using the two words in 【 】. Tap the word cards in order to build it.',
+        'vi': 'Dùng hai từ trong 【 】 để đặt câu. Chạm lần lượt các thẻ từ để ghép thành câu.',
       };
     }
     if (kind == 'narabe') {
@@ -212,10 +212,10 @@ class KokugoEngine {
     }
     if (kind == 'bunsaku') {
       return lang == 'ja'
-          ? 'もういちど かいてみよう'
+          ? 'ちがう ところが あるよ。ことばの ならびを かえて、「ぜんぶの ことば」が つながるか よんで みよう'
           : lang == 'en'
-              ? 'Try writing it again'
-              : 'Hãy viết lại nhé';
+              ? 'Something is wrong. Change the order of the cards and read it to see if it flows'
+              : 'Có chỗ chưa đúng. Hãy đổi thứ tự các thẻ rồi đọc lại xem có thành câu không';
     }
     if (kind == 'narabe') {
       return lang == 'ja'
@@ -1325,6 +1325,64 @@ class KokugoEngine {
 
   // Cac dang cua tu (ke ca chinh no): de tu kiem tra va goi y
   static List<String> bunForms(String w) => _bunForms[w] ?? [w];
+
+  // ---------- bunsaku: the tu (cum tu) de ghep thanh cau ----------
+  // Cau mau dau tien duoc cat theo khoang trang va dau 「、」 thanh cac cum.
+  static List<String> bunChunks(String sentence) {
+    final out = <String>[];
+    for (final w in sentence.split(RegExp(r'[ \u3000]+'))) {
+      if (w.isEmpty) continue;
+      var cur = '';
+      for (final ch in w.split('')) {
+        cur += ch;
+        if (ch == '、') {
+          out.add(cur);
+          cur = '';
+        }
+      }
+      if (cur.isNotEmpty) out.add(cur);
+    }
+    return out;
+  }
+
+  // Thu tu dung cua cac cum (cau mau dau tien)
+  static List<String> bunOrder(KokugoItem it) => bunChunks(it.firstBlank.reads.first);
+
+  // Cau xep xong co dung khong (khop 1 trong cac cau mau, bo khoang trang)
+  static bool bunCorrect(KokugoItem it, String text) =>
+      it.firstBlank.reads.any((r) => r.replaceAll(RegExp(r'[ \u3000]+'), '') == text);
+
+  // Cac the hien ra: cum cua cau dung + 2 cum "khong lien quan" lay tu bai khac (da xao tron, co dinh theo bai)
+  static List<String> bunChips(KokugoItem it) {
+    final order = bunOrder(it);
+    final key = it.label + it.parts.map((p) => p.text).join('|');
+    var seed = 7;
+    for (final c in key.codeUnits) {
+      seed = (seed * 31 + c) & 0x7fffffff;
+    }
+    final pool = <List<dynamic>>[..._bunPool, ..._bunBook, ..._s9BunBook, ..._s10BunBook];
+    final mine = <String>{for (final p in it.parts) if (!p.blank) p.text};
+    final extra = <String>[];
+    var step = 0;
+    while (extra.length < 2 && step < pool.length * 2) {
+      final e = pool[(seed + step * 7) % pool.length];
+      step++;
+      if (mine.contains(e[0] as String) || mine.contains(e[1] as String)) continue;
+      final ex = (e[2] as List).cast<String>().first;
+      final ch = bunChunks(ex).where((c) => !c.endsWith('。') && !order.contains(c) && !extra.contains(c)).toList();
+      if (ch.isEmpty) continue;
+      extra.add(ch[(seed + step) % ch.length]);
+    }
+    final chips = [...order, ...extra];
+    chips.shuffle(Random(seed));
+    // ならび順と おなじに ならないように
+    var same = true;
+    for (var i = 0; i < order.length && same; i++) {
+      if (i >= chips.length || chips[i] != order[i]) same = false;
+    }
+    if (same && chips.length > 1) chips.add(chips.removeAt(0));
+    return chips;
+  }
 
   static KokugoItem _bunItem(String label, String a, String b, List<String> examples) => KokugoItem(
         label: label,

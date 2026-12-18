@@ -629,15 +629,12 @@ class KokugoHintGen {
     }
     lines.add(_s(lang, 'まず「いつ・だれが・どうした」を かんがえて、そこに ふたつの ことばを いれよう。',
         'First think "when, who, did what", then fit both words in.', 'Trước hết nghĩ "khi nào, ai, làm gì" rồi đưa hai từ vào.'));
-    final forms = <String>[];
-    for (final w in [a, b]) {
-      final f = KokugoEngine.bunForms(w);
-      if (f.length > 1) forms.addAll(f.take(3));
-    }
-    if (forms.isNotEmpty) {
-      lines.add(_s(lang, 'ことばの かたちを かえても OK:「${forms.join('・')}」', 'You may change the word form: 「${forms.join('・')}」',
-          'Có thể đổi dạng từ: 「${forms.join('・')}」'));
-    }
+    lines.add(_s(lang, 'ことばの カードの なかに、ぶんに ならない カードが 2まい まざって いるよ。「$a」と「$b」に つながる カードを えらぼう。',
+        'Two of the cards do not belong in the sentence. Choose the cards that connect with 「$a」 and 「$b」.',
+        'Có 2 thẻ không thuộc câu này. Hãy chọn các thẻ liên quan đến 「$a」 và 「$b」.'));
+    lines.add(_s(lang, 'さいごは「。」の ついた カード。ならべおわったら、こえに だして よんで みよう。',
+        'The last card is the one with 「。」. When done, read the sentence aloud.',
+        'Thẻ cuối là thẻ có 「。」. Ghép xong hãy đọc to lên.'));
     return lines.join('\n');
   }
 
